@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acik Iz - System Kedai</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+<h1>ACIK IZ</h1>
+<p>Char Kuetiau Banjir</p>
+<h2>System Kedai</h2>
+</header>
+
+<main id="app">
+<p>Selamat datang ke Sistem Kedai Acik Iz.</p>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
