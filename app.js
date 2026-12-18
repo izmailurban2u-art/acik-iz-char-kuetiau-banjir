@@ -38,19 +38,37 @@ function dashboard() {
 }
 
 function bukaHalaman(nama) {
-  app.innerHTML = `
-    <h2>${nama}</h2>
-    <p>Modul ${nama} Acik Iz.</p>
-    <p>Fungsi modul ini akan kita bina seterusnya.</p>
-    <button id="kembali">⬅ Kembali ke Dashboard</button>
-  `;
+  if (nama === "Pesanan Masuk") {
+    app.innerHTML = `
+      <h2>📥 Pesanan Masuk</h2>
+
+      <p>Senarai pesanan pelanggan dari Order.</p>
+
+      <div class="menu">
+        <h3>Belum ada pesanan</h3>
+        <p>Pesanan pelanggan akan dipaparkan di sini.</p>
+      </div>
+
+      <p><strong>Status:</strong> Sambungan Order belum dibuat.</p>
+
+      <button id="kembali">⬅ Kembali ke Dashboard</button>
+    `;
+  } else {
+    app.innerHTML = `
+      <h2>${nama}</h2>
+      <p>Modul ${nama} Acik Iz.</p>
+      <p>Fungsi modul ini akan kita bina seterusnya.</p>
+      <button id="kembali">⬅ Kembali ke Dashboard</button>
+    `;
+  }
 
   document.getElementById("kembali").addEventListener("click", dashboard);
 }
 
 app.addEventListener("click", function(e) {
   const menu = e.target.closest(".menu");
-  if (menu) {
+
+  if (menu && menu.dataset.page) {
     bukaHalaman(menu.dataset.page);
   }
 });
