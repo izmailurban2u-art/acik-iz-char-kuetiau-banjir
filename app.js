@@ -1,11 +1,17 @@
-
 const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const app = document.getElementById("app");
 
+let notificationTimer = null;
+let knownOrderIds = new Set();
+let swRegistration = null;
+let audioContext = null;
+
 function loginPage() {
+  hentikanNotifikasi();
+
   app.innerHTML = `
     <h2>Login Pemilik Kedai</h2>
     <p>Masukkan email dan password akaun pemilik.</p>
@@ -72,13 +78,208 @@ function dashboard() {
       <p>Semak jualan dan untung rugi.</p>
     </div>
 
+    <div class="menu">
+      <h3>🔔 Notifikasi Pesanan</h3>
+      <p id="notificationStatus">Memeriksa tetapan...</p>
+      <button id="aktifNotifikasi">Aktifkan Notifikasi</button>
+    </div>
+
     <button id="logout">Log Keluar</button>
   `;
 
   document.getElementById("logout").addEventListener("click", async () => {
+    hentikanNotifikasi();
     await db.auth.signOut();
     loginPage();
   });
+
+  document.getElementById("aktifNotifikasi")
+    .addEventListener("click", aktifkanNotifikasi);
+
+  kemasKiniStatusNotifikasi();
+  mulaNotifikasi();
+}
+
+function kemasKiniStatusNotifikasi() {
+  const status = document.getElementById("notificationStatus");
+  if (!status) return;
+
+  if (!("Notification" in window)) {
+    status.textContent = "Pelayar tidak menyokong notifikasi.";
+  } else if (Notification.permission === "granted") {
+    status.textContent = "Notifikasi sudah dibenarkan.";
+  } else if (Notification.permission === "denied") {
+    status.textContent = "Notifikasi disekat dalam tetapan pelayar.";
+  } else {
+    status.textContent = "Tekan Aktifkan Notifikasi.";
+  }
+}
+
+async function aktifkanNotifikasi() {
+  if (!("Notification" in window)) {
+    alert("Pelayar ini tidak menyokong notifikasi.");
+    return;
+  }
+
+  const permission = await Notification.requestPermission();
+
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (Audio) {
+      audioContext = audioContext || new Audio();
+      await audioContext.resume();
+    }
+  } catch (e) {
+    console.log("Audio tidak tersedia.");
+  }
+
+  kemasKiniStatusNotifikasi();
+
+  if (permission === "granted") {
+    alert("Notifikasi berjaya diaktifkan!");
+  } else {
+    alert("Kebenaran notifikasi belum diberikan.");
+  }
+}
+
+async function mulaNotifikasi() {
+  if (notificationTimer) return;
+
+  if ("serviceWorker" in navigator) {
+    try {
+      swRegistration = await navigator.serviceWorker.register("./sw.js");
+    } catch (error) {
+      console.log("Service worker:", error.message);
+    }
+  }
+
+  const { data, error } = await db
+    .from("orders")
+    .select("id")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    console.log("Gagal menyediakan notifikasi:", error.message);
+    return;
+  }
+
+  knownOrderIds = new Set((data || []).map(order => order.id));
+
+  notificationTimer = setInterval(semakPesananBaharu, 15000);
+}
+
+function hentikanNotifikasi() {
+  if (notificationTimer) {
+    clearInterval(notificationTimer);
+    notificationTimer = null;
+  }
+
+  knownOrderIds.clear();
+}
+
+async function semakPesananBaharu() {
+  const { data, error } = await db
+    .from("orders")
+    .select("id,customer_name,total_amount,created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error || !data) {
+    console.log("Semakan pesanan gagal:", error?.message);
+    return;
+  }
+
+  const pesananBaru = data.filter(order =>
+    !knownOrderIds.has(order.id)
+  );
+
+  data.forEach(order => knownOrderIds.add(order.id));
+
+  pesananBaru.reverse().forEach(order => {
+    paparAmaranPesanan(order);
+  });
+}
+
+function bunyiAmaran() {
+  try {
+    if (!audioContext || audioContext.state !== "running") return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.frequency.value = 880;
+    gain.gain.value = 0.15;
+
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + 0.4);
+  } catch (error) {
+    console.log("Bunyi amaran tidak tersedia.");
+  }
+}
+
+function paparAmaranPesanan(order) {
+  const nama = order.customer_name || "Pelanggan";
+  const jumlah = Number(order.total_amount || 0).toFixed(2);
+
+  paparToast(`Pesanan baru: ${nama} · RM${jumlah}`);
+  bunyiAmaran();
+
+  if ("Notification" in window &&
+      Notification.permission === "granted") {
+
+    const options = {
+      body: `${nama} membuat pesanan. Jumlah RM${jumlah}`,
+      icon: "./icon.svg",
+      tag: "order-" + order.id
+    };
+
+    if (swRegistration) {
+      swRegistration.showNotification("Pesanan Baru Acik Iz!", options)
+        .catch(error => console.log(error));
+    } else {
+      new Notification("Pesanan Baru Acik Iz!", options);
+    }
+  }
+
+  if ("vibrate" in navigator) {
+    navigator.vibrate([300, 150, 300]);
+  }
+}
+
+function paparToast(mesej) {
+  let toast = document.getElementById("orderAlert");
+
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "orderAlert";
+    toast.style.cssText = `
+      position:fixed;
+      top:15px;
+      left:5%;
+      width:90%;
+      padding:16px;
+      background:#166534;
+      color:white;
+      font-weight:bold;
+      border-radius:12px;
+      z-index:99999;
+      box-shadow:0 4px 12px #0005;
+      text-align:center;
+    `;
+    document.body.appendChild(toast);
+  }
+
+  toast.textContent = "🔔 " + mesej;
+  toast.style.display = "block";
+
+  clearTimeout(toast.hideTimer);
+  toast.hideTimer = setTimeout(() => {
+    toast.style.display = "none";
+  }, 7000);
 }
 
 async function pesananMasuk() {
@@ -98,9 +299,13 @@ async function pesananMasuk() {
   if (error) {
     app.innerHTML = `
       <h2>📥 Pesanan Masuk</h2>
-      <p>Gagal mengambil pesanan: ${error.message}</p>
+      <p id="ralat"></p>
       <button id="kembali">⬅ Kembali</button>
     `;
+
+    document.getElementById("ralat").textContent =
+      "Gagal mengambil pesanan: " + error.message;
+
     document.getElementById("kembali").addEventListener("click", dashboard);
     return;
   }
@@ -128,6 +333,7 @@ async function pesananMasuk() {
       tajuk.textContent = order.customer_name || "Pelanggan";
 
       const butiran = document.createElement("p");
+      butiran.style.whiteSpace = "pre-wrap";
       butiran.textContent =
         "Telefon: " + (order.customer_phone || "-") +
         "\nJenis: " + (order.order_type || "-") +
@@ -193,9 +399,7 @@ function paparanReset() {
       return;
     }
 
-    const { error } = await db.auth.updateUser({
-      password: password
-    });
+    const { error } = await db.auth.updateUser({ password });
 
     if (error) {
       status.textContent = error.message;
