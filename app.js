@@ -6,12 +6,15 @@ const app = document.getElementById("app");
 
 let notificationTimer = null;
 let knownOrderIds = new Set();
-let swRegistration = null;
 let audioContext = null;
+let swRegistration = null;
+let notificationStarted = false;
+
+// ===============================
+// LOGIN
+// ===============================
 
 function loginPage() {
-  hentikanNotifikasi();
-
   app.innerHTML = `
     <h2>Login Pemilik Kedai</h2>
     <p>Masukkan email dan password akaun pemilik.</p>
@@ -32,7 +35,10 @@ function loginPage() {
 
     status.textContent = "Sedang login...";
 
-    const { error } = await db.auth.signInWithPassword({ email, password });
+    const { error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
 
     if (error) {
       status.textContent = "Login gagal: " + error.message;
@@ -43,6 +49,10 @@ function loginPage() {
   });
 }
 
+// ===============================
+// DASHBOARD
+// ===============================
+
 function dashboard() {
   app.innerHTML = `
     <h2>Dashboard Kedai</h2>
@@ -52,6 +62,9 @@ function dashboard() {
       <h3>📥 Pesanan Masuk</h3>
       <p>Urus pesanan pelanggan dari Order.</p>
     </div>
+
+    <button id="aktifNoti">🔔 Aktifkan Notifikasi</button>
+    <p id="statusNoti"></p>
 
     <div class="menu" data-page="Jualan">
       <h3>💰 Jualan</h3>
@@ -78,72 +91,127 @@ function dashboard() {
       <p>Semak jualan dan untung rugi.</p>
     </div>
 
-    <div class="menu">
-      <h3>🔔 Notifikasi Pesanan</h3>
-      <p id="notificationStatus">Memeriksa tetapan...</p>
-      <button id="aktifNotifikasi">Aktifkan Notifikasi</button>
-    </div>
-
     <button id="logout">Log Keluar</button>
   `;
 
-  document.getElementById("logout").addEventListener("click", async () => {
+  document.getElementById("logout").onclick = async () => {
     hentikanNotifikasi();
     await db.auth.signOut();
     loginPage();
-  });
+  };
 
-  document.getElementById("aktifNotifikasi")
-    .addEventListener("click", aktifkanNotifikasi);
+  document.getElementById("aktifNoti").onclick = aktifkanNotifikasi;
 
-  kemasKiniStatusNotifikasi();
+  const status = document.getElementById("statusNoti");
+
+  if ("Notification" in window) {
+    status.textContent =
+      Notification.permission === "granted"
+        ? "Notifikasi telefon telah dibenarkan."
+        : "Notifikasi belum diaktifkan.";
+  }
+
   mulaNotifikasi();
 }
 
-function kemasKiniStatusNotifikasi() {
-  const status = document.getElementById("notificationStatus");
-  if (!status) return;
-
-  if (!("Notification" in window)) {
-    status.textContent = "Pelayar tidak menyokong notifikasi.";
-  } else if (Notification.permission === "granted") {
-    status.textContent = "Notifikasi sudah dibenarkan.";
-  } else if (Notification.permission === "denied") {
-    status.textContent = "Notifikasi disekat dalam tetapan pelayar.";
-  } else {
-    status.textContent = "Tekan Aktifkan Notifikasi.";
-  }
-}
+// ===============================
+// AKTIFKAN NOTIFIKASI
+// ===============================
 
 async function aktifkanNotifikasi() {
   if (!("Notification" in window)) {
-    alert("Pelayar ini tidak menyokong notifikasi.");
+    alert("Telefon atau browser ini tidak menyokong notifikasi.");
     return;
   }
 
   const permission = await Notification.requestPermission();
 
-  try {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (Audio) {
-      audioContext = audioContext || new Audio();
-      await audioContext.resume();
-    }
-  } catch (e) {
-    console.log("Audio tidak tersedia.");
-  }
-
-  kemasKiniStatusNotifikasi();
-
-  if (permission === "granted") {
-    alert("Notifikasi berjaya diaktifkan!");
-  } else {
+  if (permission !== "granted") {
     alert("Kebenaran notifikasi belum diberikan.");
+    return;
   }
+
+  const Audio = window.AudioContext || window.webkitAudioContext;
+
+  if (Audio) {
+    audioContext = audioContext || new Audio();
+    await audioContext.resume();
+  }
+
+  await mulaNotifikasi();
+
+  document.getElementById("statusNoti").textContent =
+    "Notifikasi berjaya diaktifkan!";
+
+  alert("Notifikasi Acik Iz berjaya diaktifkan.");
 }
 
+// ===============================
+// BUNYI NOTIFIKASI
+// ===============================
+
+function bunyiNotifikasi() {
+  if (!audioContext || audioContext.state !== "running") return;
+
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+
+  oscillator.frequency.value = 880;
+  gain.gain.value = 0.15;
+
+  oscillator.start();
+  oscillator.stop(audioContext.currentTime + 0.2);
+}
+
+// ===============================
+// TOAST NOTIFIKASI
+// ===============================
+
+function paparToast(teks) {
+  let toast = document.getElementById("notiToast");
+
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "notiToast";
+
+    toast.style.cssText = `
+      position:fixed;
+      top:15px;
+      left:5%;
+      width:90%;
+      padding:16px;
+      background:#222;
+      color:white;
+      border-radius:12px;
+      z-index:99999;
+      box-sizing:border-box;
+      box-shadow:0 3px 12px #888;
+    `;
+
+    document.body.appendChild(toast);
+  }
+
+  toast.textContent = teks;
+  toast.style.display = "block";
+
+  clearTimeout(toast.hideTimer);
+
+  toast.hideTimer = setTimeout(() => {
+    toast.style.display = "none";
+  }, 6000);
+}
+
+// ===============================
+// MULAKAN SISTEM NOTIFIKASI
+// ===============================
+
 async function mulaNotifikasi() {
-  if (notificationTimer) return;
+  if (notificationStarted) return;
+
+  notificationStarted = true;
 
   if ("serviceWorker" in navigator) {
     try {
@@ -160,7 +228,8 @@ async function mulaNotifikasi() {
     .limit(100);
 
   if (error) {
-    console.log("Gagal menyediakan notifikasi:", error.message);
+    notificationStarted = false;
+    console.log("Gagal memulakan notifikasi:", error.message);
     return;
   }
 
@@ -169,118 +238,90 @@ async function mulaNotifikasi() {
   notificationTimer = setInterval(semakPesananBaharu, 15000);
 }
 
+// ===============================
+// SEMAK PESANAN BAHARU
+// ===============================
+
+async function semakPesananBaharu() {
+  const { data, error } = await db
+    .from("orders")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  if (error) {
+    console.log("Semakan pesanan gagal:", error.message);
+    return;
+  }
+
+  const pesananBaharu = (data || [])
+    .filter(order => !knownOrderIds.has(order.id))
+    .reverse();
+
+  for (const order of pesananBaharu) {
+    knownOrderIds.add(order.id);
+    paparAmaranPesanan(order);
+  }
+}
+
+// ===============================
+// PAPAR AMARAN PESANAN
+// ===============================
+
+async function paparAmaranPesanan(order) {
+  const nama = order.customer_name || "Pelanggan";
+  const jumlah = Number(order.total_amount || 0).toFixed(2);
+
+  paparToast(
+    "📥 PESANAN BAHARU!\n" +
+    nama + " - RM" + jumlah
+  );
+
+  bunyiNotifikasi();
+
+  if ("vibrate" in navigator) {
+    navigator.vibrate([300, 100, 300]);
+  }
+
+  if ("Notification" in window &&
+      Notification.permission === "granted") {
+
+    try {
+      const tajuk = "Pesanan Baharu - Acik Iz";
+      const pilihan = {
+        body: nama + " telah membuat pesanan RM" + jumlah,
+        icon: "./icon.svg",
+        tag: "order-" + order.id
+      };
+
+      if (swRegistration) {
+        await swRegistration.showNotification(tajuk, pilihan);
+      } else {
+        new Notification(tajuk, pilihan);
+      }
+    } catch (error) {
+      console.log("Notifikasi telefon:", error.message);
+    }
+  }
+}
+
+// ===============================
+// HENTIKAN NOTIFIKASI
+// ===============================
+
 function hentikanNotifikasi() {
   if (notificationTimer) {
     clearInterval(notificationTimer);
     notificationTimer = null;
   }
 
+  notificationStarted = false;
   knownOrderIds.clear();
 }
 
-async function semakPesananBaharu() {
-  const { data, error } = await db
-    .from("orders")
-    .select("id,customer_name,total_amount,created_at")
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  if (error || !data) {
-    console.log("Semakan pesanan gagal:", error?.message);
-    return;
-  }
-
-  const pesananBaru = data.filter(order =>
-    !knownOrderIds.has(order.id)
-  );
-
-  data.forEach(order => knownOrderIds.add(order.id));
-
-  pesananBaru.reverse().forEach(order => {
-    paparAmaranPesanan(order);
-  });
-}
-
-function bunyiAmaran() {
-  try {
-    if (!audioContext || audioContext.state !== "running") return;
-
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-
-    oscillator.frequency.value = 880;
-    gain.gain.value = 0.15;
-
-    oscillator.start();
-    oscillator.stop(audioContext.currentTime + 0.4);
-  } catch (error) {
-    console.log("Bunyi amaran tidak tersedia.");
-  }
-}
-
-function paparAmaranPesanan(order) {
-  const nama = order.customer_name || "Pelanggan";
-  const jumlah = Number(order.total_amount || 0).toFixed(2);
-
-  paparToast(`Pesanan baru: ${nama} · RM${jumlah}`);
-  bunyiAmaran();
-
-  if ("Notification" in window &&
-      Notification.permission === "granted") {
-
-    const options = {
-      body: `${nama} membuat pesanan. Jumlah RM${jumlah}`,
-      icon: "./icon.svg",
-      tag: "order-" + order.id
-    };
-
-    if (swRegistration) {
-      swRegistration.showNotification("Pesanan Baru Acik Iz!", options)
-        .catch(error => console.log(error));
-    } else {
-      new Notification("Pesanan Baru Acik Iz!", options);
-    }
-  }
-
-  if ("vibrate" in navigator) {
-    navigator.vibrate([300, 150, 300]);
-  }
-}
-
-function paparToast(mesej) {
-  let toast = document.getElementById("orderAlert");
-
-  if (!toast) {
-    toast = document.createElement("div");
-    toast.id = "orderAlert";
-    toast.style.cssText = `
-      position:fixed;
-      top:15px;
-      left:5%;
-      width:90%;
-      padding:16px;
-      background:#166534;
-      color:white;
-      font-weight:bold;
-      border-radius:12px;
-      z-index:99999;
-      box-shadow:0 4px 12px #0005;
-      text-align:center;
-    `;
-    document.body.appendChild(toast);
-  }
-
-  toast.textContent = "🔔 " + mesej;
-  toast.style.display = "block";
-
-  clearTimeout(toast.hideTimer);
-  toast.hideTimer = setTimeout(() => {
-    toast.style.display = "none";
-  }, 7000);
-}
+// ===============================
+// PESANAN MASUK
+// ===============================
 
 async function pesananMasuk() {
   app.innerHTML = `
@@ -288,8 +329,6 @@ async function pesananMasuk() {
     <p>Sedang mengambil pesanan...</p>
     <button id="kembali">⬅ Kembali</button>
   `;
-
-  document.getElementById("kembali").addEventListener("click", dashboard);
 
   const { data, error } = await db
     .from("orders")
@@ -306,11 +345,11 @@ async function pesananMasuk() {
     document.getElementById("ralat").textContent =
       "Gagal mengambil pesanan: " + error.message;
 
-    document.getElementById("kembali").addEventListener("click", dashboard);
+    document.getElementById("kembali").onclick = dashboard;
     return;
   }
 
-  if (!data.length) {
+  if (!data || data.length === 0) {
     app.innerHTML = `
       <h2>📥 Pesanan Masuk</h2>
       <p>Belum ada pesanan.</p>
@@ -334,21 +373,26 @@ async function pesananMasuk() {
 
       const butiran = document.createElement("p");
       butiran.style.whiteSpace = "pre-wrap";
+
       butiran.textContent =
         "Telefon: " + (order.customer_phone || "-") +
         "\nJenis: " + (order.order_type || "-") +
         "\nAlamat: " + (order.delivery_address || "-") +
         "\nPesanan: " + JSON.stringify(order.order_items) +
-        "\nJumlah: RM" + Number(order.total_amount).toFixed(2) +
+        "\nJumlah: RM" + Number(order.total_amount || 0).toFixed(2) +
         "\nStatus: " + (order.status || "Baru");
 
       item.append(tajuk, butiran);
       senarai.appendChild(item);
     });
-
-    document.getElementById("kembali").addEventListener("click", dashboard);
   }
+
+  document.getElementById("kembali").onclick = dashboard;
 }
+
+// ===============================
+// MODUL KEDAI
+// ===============================
 
 function bukaHalaman(nama) {
   if (nama === "Pesanan Masuk") {
@@ -362,7 +406,7 @@ function bukaHalaman(nama) {
     <button id="kembali">⬅ Kembali ke Dashboard</button>
   `;
 
-  document.getElementById("kembali").addEventListener("click", dashboard);
+  document.getElementById("kembali").onclick = dashboard;
 }
 
 app.addEventListener("click", function(e) {
@@ -372,6 +416,10 @@ app.addEventListener("click", function(e) {
     bukaHalaman(menu.dataset.page);
   }
 });
+
+// ===============================
+// TETAPKAN PASSWORD BAHARU
+// ===============================
 
 function paparanReset() {
   app.innerHTML = `
@@ -390,7 +438,8 @@ function paparanReset() {
     const status = document.getElementById("resetStatus");
 
     if (password.length < 6) {
-      status.textContent = "Password mesti sekurang-kurangnya 6 aksara.";
+      status.textContent =
+        "Password mesti sekurang-kurangnya 6 aksara.";
       return;
     }
 
@@ -410,14 +459,27 @@ function paparanReset() {
   };
 }
 
+// ===============================
+// AUTHENTICATION
+// ===============================
+
 db.auth.onAuthStateChange((event) => {
   if (event === "PASSWORD_RECOVERY") {
     paparanReset();
   }
 });
 
+// ===============================
+// MULA SISTEM
+// ===============================
+
 async function mula() {
-  const { data } = await db.auth.getSession();
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    loginPage();
+    return;
+  }
 
   if (data.session) {
     dashboard();
