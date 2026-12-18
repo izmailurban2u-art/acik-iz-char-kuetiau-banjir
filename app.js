@@ -3,22 +3,32 @@ document.getElementById("app").innerHTML = `
 <p>Selamat datang ke System Kedai Acik Iz.</p>
 
 <div class="menu">
-  <h3>Belanja Niaga</h3>
-  <p>Rekod perbelanjaan perniagaan.</p>
+<h3>📥 Pesanan Masuk</h3>
+<p>Urus pesanan pelanggan dari Order.</p>
 </div>
 
 <div class="menu">
-  <h3>Belanja Rumah</h3>
-  <p>Rekod perbelanjaan rumah.</p>
+<h3>💰 Jualan</h3>
+<p>Rekod jualan harian dan platform.</p>
 </div>
 
 <div class="menu">
-  <h3>Jualan</h3>
-  <p>Rekod jualan harian.</p>
+<h3>🧾 Belanja Niaga</h3>
+<p>Rekod perbelanjaan kedai.</p>
 </div>
 
 <div class="menu">
-  <h3>Stok</h3>
-  <p>Urus stok bahan mentah.</p>
+<h3>📦 Stok</h3>
+<p>Urus stok bahan mentah.</p>
+</div>
+
+<div class="menu">
+<h3>🍜 Menu ON/OFF</h3>
+<p>Kawal menu yang tersedia atau habis.</p>
+</div>
+
+<div class="menu">
+<h3>📊 Laporan</h3>
+<p>Semak jualan dan untung rugi.</p>
 </div>
 `;
