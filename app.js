@@ -167,6 +167,51 @@ app.addEventListener("click", function(e) {
   }
 });
 
+function paparanReset() {
+  app.innerHTML = `
+    <h2>Tetapkan Password Baharu</h2>
+    <input id="passwordBaru" type="password"
+      placeholder="Password baharu">
+    <input id="passwordSahkan" type="password"
+      placeholder="Ulang password baharu">
+    <button id="simpanPassword">Simpan Password</button>
+    <p id="resetStatus"></p>
+  `;
+
+  document.getElementById("simpanPassword").onclick = async () => {
+    const password = document.getElementById("passwordBaru").value;
+    const sahkan = document.getElementById("passwordSahkan").value;
+    const status = document.getElementById("resetStatus");
+
+    if (password.length < 6) {
+      status.textContent = "Password mesti sekurang-kurangnya 6 aksara.";
+      return;
+    }
+
+    if (password !== sahkan) {
+      status.textContent = "Password tidak sama.";
+      return;
+    }
+
+    const { error } = await db.auth.updateUser({
+      password: password
+    });
+
+    if (error) {
+      status.textContent = error.message;
+    } else {
+      status.textContent = "Password berjaya ditukar!";
+      setTimeout(() => dashboard(), 1500);
+    }
+  };
+}
+
+db.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    paparanReset();
+  }
+});
+
 async function mula() {
   const { data } = await db.auth.getSession();
 
