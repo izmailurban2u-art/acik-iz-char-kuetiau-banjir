@@ -1,3 +1,4 @@
+
 body {
   margin: 0;
   font-family: Arial, sans-serif;
@@ -23,4 +24,38 @@ header p {
 
 #app {
   padding: 15px;
+}
+
+.menu {
+  background: white;
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: 12px;
+  border: 1px solid #ddd;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+  cursor: pointer;
+}
+
+.menu:active {
+  background: #fff2cc;
+  transform: scale(0.98);
+}
+
+.menu h3 {
+  margin: 0 0 8px;
+}
+
+.menu p {
+  margin: 0;
+  color: #666;
+}
+
+button {
+  background: #171717;
+  color: #ffcc00;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
 }
