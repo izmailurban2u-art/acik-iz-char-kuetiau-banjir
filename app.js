@@ -100,18 +100,19 @@ function dashboard() {
     loginPage();
   };
 
-  document.getElementById("aktifNoti").onclick = aktifkanNotifikasi;
+  
+document.getElementById("aktifNoti").onclick = aktifkanNotifikasi;
 
-  const status = document.getElementById("statusNoti");
+const status = document.getElementById("statusNoti");
 
-  if ("Notification" in window) {
-    status.textContent =
-      Notification.permission === "granted"
-        ? "Notifikasi telefon telah dibenarkan."
-        : "Notifikasi belum diaktifkan.";
-  }
+if ("Notification" in window) {
+  status.textContent =
+    Notification.permission === "granted"
+      ? "Notifikasi telefon telah dibenarkan."
+      : "Notifikasi belum diaktifkan.";
+}
 
-  mulaNotifikasi();
+mulaNotifikasi();
 }
 
 // ===============================
@@ -147,23 +148,36 @@ async function aktifkanNotifikasi() {
 }
 
 // ===============================
-// BUNYI NOTIFIKASI
+// BUNYI NOTIFIKASI - SIREN
 // ===============================
 
 function bunyiNotifikasi() {
   if (!audioContext || audioContext.state !== "running") return;
 
-  const oscillator = audioContext.createOscillator();
-  const gain = audioContext.createGain();
+  const masa = audioContext.currentTime;
 
-  oscillator.connect(gain);
-  gain.connect(audioContext.destination);
+  for (let i = 0; i < 2; i++) {
+    const mula = masa + (i * 0.9);
 
-  oscillator.frequency.value = 880;
-  gain.gain.value = 0.15;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
 
-  oscillator.start();
-  oscillator.stop(audioContext.currentTime + 0.2);
+    oscillator.type = "sawtooth";
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    gain.gain.setValueAtTime(0, mula);
+    gain.gain.linearRampToValueAtTime(0.12, mula + 0.1);
+    gain.gain.setValueAtTime(0.12, mula + 0.65);
+    gain.gain.linearRampToValueAtTime(0, mula + 0.8);
+
+    oscillator.frequency.setValueAtTime(650, mula);
+    oscillator.frequency.linearRampToValueAtTime(1100, mula + 0.4);
+    oscillator.frequency.linearRampToValueAtTime(650, mula + 0.8);
+
+    oscillator.start(mula);
+    oscillator.stop(mula + 0.8);
+  }
 }
 
 // ===============================
@@ -237,6 +251,7 @@ async function mulaNotifikasi() {
 
   notificationTimer = setInterval(semakPesananBaharu, 15000);
 }
+
 
 // ===============================
 // SEMAK PESANAN BAHARU
