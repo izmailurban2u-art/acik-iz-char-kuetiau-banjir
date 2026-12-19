@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
@@ -402,6 +401,12 @@ async function pesananMasuk() {
     document.getElementById("kembali").onclick = dashboard;
     return;
   }
+
+  // PEMERIKSAAN DATA ORDER #008
+  console.log(
+    "DATA ORDER 008:",
+    data?.find(o => Number(o.order_no) === 8)
+  );
 
   if (!data || !data.length) {
     app.innerHTML = `
