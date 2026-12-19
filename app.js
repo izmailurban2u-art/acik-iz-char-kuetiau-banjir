@@ -333,7 +333,36 @@ function hentikanNotifikasi() {
   notificationStarted = false;
   knownOrderIds.clear();
 }
+function formatPesanan(orderItems) {
+  let items = orderItems;
 
+  if (typeof items === "string") {
+    items = items
+      .replace(/&#91;/g, "[")
+      .replace(/&#93;/g, "]")
+      .replace(/&quot;/g, '"')
+      .replace(/&#34;/g, '"');
+
+    try {
+      items = JSON.parse(items);
+    } catch {
+      return items;
+    }
+  }
+
+  if (!Array.isArray(items)) return "-";
+
+  return items.map((p, i) => {
+    const nama = p.name || "Item";
+    const qty = p.quantity || 1;
+    const pilihan = p.choice ? ` (${p.choice})` : "";
+    const addon = p.addons?.length
+      ? " + " + p.addons.join(", ")
+      : "";
+
+    return `${i + 1}. ${nama} × ${qty}${pilihan}${addon}`;
+  }).join("\n");
+}
 // ===============================
 // PESANAN MASUK
 // ===============================
@@ -393,7 +422,7 @@ async function pesananMasuk() {
         "Telefon: " + (order.customer_phone || "-") +
         "\nJenis: " + (order.order_type || "-") +
         "\nAlamat: " + (order.delivery_address || "-") +
-        "\nPesanan: " + JSON.stringify(order.order_items) +
+        "\nPesanan:\n" + formatPesanan(order.order_items) +
         "\nJumlah: RM" + Number(order.total_amount || 0).toFixed(2) +
         "\nStatus: " + (order.status || "Baru");
 
