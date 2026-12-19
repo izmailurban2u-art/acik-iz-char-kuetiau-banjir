@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
@@ -402,7 +403,6 @@ async function pesananMasuk() {
     return;
   }
 
-  // PEMERIKSAAN DATA ORDER #008
   console.log(
     "DATA ORDER 008:",
     data?.find(o => Number(o.order_no) === 8)
@@ -471,31 +471,7 @@ async function pesananMasuk() {
 // READY + WHATSAPP
 
 async function tandakanReady(order, butang) {
-  if (!order.customer_phone) {
-    alert("Nombor telefon pelanggan tiada.");
-    return;
-  }
-
-  const nombor = nomborWhatsApp(order.customer_phone);
-
-  if (!nombor || nombor.length < 10) {
-    alert("Nombor telefon pelanggan tidak sah.");
-    return;
-  }
-
-  const mesej =
-    "Assalamualaikum " + (order.customer_name || "pelanggan") + ".\n\n" +
-    "Pesanan Acik Iz anda sudah READY! 🍜\n" +
-    "Nombor pesanan: " + nomborPesanan(order) + "\n" +
-    "Jumlah: RM" + duit(order.total_amount) + "\n\n" +
-    "Terima kasih kerana membuat pesanan dengan Acik Iz.";
-
-  const tab = window.open("about:blank", "_blank");
-
-  if (!tab) {
-    alert("Browser menyekat pop-up. Benarkan pop-up untuk laman Kedai.");
-    return;
-  }
+  if (butang.disabled) return;
 
   butang.disabled = true;
   butang.textContent = "Sedang mengemas kini...";
@@ -506,7 +482,6 @@ async function tandakanReady(order, butang) {
     .eq("id", order.id);
 
   if (error) {
-    tab.close();
     butang.disabled = false;
     butang.textContent = "✓ Tandakan READY & WhatsApp";
     alert("Gagal mengemas kini status: " + error.message);
@@ -514,15 +489,27 @@ async function tandakanReady(order, butang) {
   }
 
   order.status = "READY";
+  butang.textContent = "✓ READY";
+
+  const nombor = nomborWhatsApp(order.customer_phone);
+
+  if (!order.customer_phone || nombor.length < 10) {
+    alert("Status pesanan sudah READY, tetapi nombor telefon tidak lengkap. Sila semak nombor pelanggan.");
+    return;
+  }
+
+  const mesej =
+    "Assalamualaikum " + (order.customer_name || "pelanggan") + ".\n\n" +
+    "Pesanan Acik Iz anda sudah READY! 🍜\n" +
+    "Nombor pesanan: " + nomborPesanan(order) + "\n" +
+    "Jumlah: RM" + duit(order.total_amount) + "\n\n" +
+    "Terima kasih kerana membuat pesanan dengan Acik Iz.";
 
   const url =
     "https://wa.me/" + nombor +
     "?text=" + encodeURIComponent(mesej);
 
-  tab.location.href = url;
-
-  butang.textContent = "✓ READY";
-  alert("Status pesanan telah dikemas kini. Semak WhatsApp dan tekan Send.");
+  window.location.href = url;
 }
 
 // MODUL KEDAI
