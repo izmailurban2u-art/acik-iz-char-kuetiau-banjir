@@ -24,16 +24,24 @@ function nomborPesanan(order) {
   return "#" + String(order.order_no).padStart(3, "0");
 }
 
-function paparkanJSON(value) {
-  if (value == null || value === "") return "-";
+function bacaJSON(value) {
+  if (value == null || value === "") return null;
 
   if (typeof value === "string") {
     try {
-      value = JSON.parse(value);
+      return JSON.parse(value);
     } catch {
       return value;
     }
   }
+
+  return value;
+}
+
+function paparkanJSON(value) {
+  value = bacaJSON(value);
+
+  if (value == null || value === "") return "-";
 
   if (typeof value === "object") {
     return JSON.stringify(value);
@@ -43,15 +51,15 @@ function paparkanJSON(value) {
 }
 
 function formatPesanan(items) {
-  if (typeof items === "string") {
-    try {
-      items = JSON.parse(items);
-    } catch {
-      return items;
-    }
+  items = bacaJSON(items);
+
+  if (!items) return "-";
+
+  if (!Array.isArray(items)) {
+    return paparkanJSON(items);
   }
 
-  if (!Array.isArray(items)) return paparkanJSON(items);
+  if (!items.length) return "-";
 
   return items.map((p, i) => {
     if (typeof p === "string") {
@@ -65,15 +73,19 @@ function formatPesanan(items) {
     let addon = "";
 
     if (Array.isArray(p.addons) && p.addons.length) {
-      addon = " + " + p.addons.map(a => {
+      addon = "\n   Tambahan: " + p.addons.map(a => {
         return typeof a === "object"
           ? (a.name || a.nama || JSON.stringify(a))
           : a;
       }).join(", ");
     }
 
-    return `${i + 1}. ${nama} × ${qty}${pilihan}${addon}`;
-  }).join("\n");
+    const harga = p.item_total != null
+      ? "\n   Harga: RM" + duit(p.item_total)
+      : "";
+
+    return `${i + 1}. ${nama} × ${qty}${pilihan}${addon}${harga}`;
+  }).join("\n\n");
 }
 
 function nomborWhatsApp(fon) {
@@ -81,9 +93,7 @@ function nomborWhatsApp(fon) {
 
   if (nombor.startsWith("0")) {
     nombor = "60" + nombor.substring(1);
-  } else if (nombor.startsWith("60")) {
-    // Sudah menggunakan kod Malaysia.
-  } else {
+  } else if (!nombor.startsWith("60")) {
     nombor = "60" + nombor;
   }
 
@@ -187,8 +197,13 @@ function dashboard() {
   document.getElementById("aktifNoti").onclick = aktifkanNotifikasi;
 
   document.getElementById("ujiSiren").onclick = async () => {
-    await sediakanAudio();
-    bunyiNotifikasi();
+    const berjaya = await sediakanAudio();
+
+    if (berjaya) {
+      bunyiNotifikasi();
+    } else {
+      alert("Audio tidak dapat diaktifkan. Cuba tekan sekali lagi.");
+    }
   };
 
   kemasStatusNoti();
@@ -284,7 +299,6 @@ async function aktifkanNotifikasi() {
   }
 
   bunyiNotifikasi();
-
   await mulaNotifikasi();
 
   alert("Notifikasi Acik Iz berjaya diaktifkan.");
@@ -543,6 +557,11 @@ async function tandakanReady(order, butang) {
 
   const nombor = nomborWhatsApp(order.fon);
 
+  if (!nombor || nombor.length < 10) {
+    alert("Nombor telefon pelanggan tidak sah.");
+    return;
+  }
+
   const mesej =
     "Assalamualaikum " + (order.name || "pelanggan") + ".\n\n" +
     "Pesanan Acik Iz anda sudah READY! 🍜\n" +
@@ -550,11 +569,11 @@ async function tandakanReady(order, butang) {
     "Jumlah: RM" + duit(order.total_amount) + "\n\n" +
     "Terima kasih kerana membuat pesanan dengan Acik Iz.";
 
-  // Buka tetingkap WhatsApp terus daripada sentuhan pengguna.
+  // Sediakan tab semasa sentuhan pengguna supaya tidak disekat browser.
   const tab = window.open("about:blank", "_blank");
 
   if (!tab) {
-    alert("Browser menyekat tetingkap WhatsApp. Benarkan pop-up dahulu.");
+    alert("Browser menyekat pop-up. Benarkan pop-up untuk laman Kedai.");
     return;
   }
 
