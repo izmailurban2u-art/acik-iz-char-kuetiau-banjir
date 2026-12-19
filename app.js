@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
@@ -11,10 +12,6 @@ let swRegistration = null;
 let notificationStarted = false;
 let sedangSemak = false;
 
-// ===============================
-// UTILITI
-// ===============================
-
 function duit(value) {
   return Number(value || 0).toFixed(2);
 }
@@ -26,7 +23,6 @@ function nomborPesanan(order) {
 
 function bacaJSON(value) {
   if (value == null || value === "") return null;
-
   if (typeof value === "string") {
     try {
       return JSON.parse(value);
@@ -34,51 +30,26 @@ function bacaJSON(value) {
       return value;
     }
   }
-
   return value;
-}
-
-function paparkanJSON(value) {
-  value = bacaJSON(value);
-
-  if (value == null || value === "") return "-";
-
-  if (typeof value === "object") {
-    return JSON.stringify(value);
-  }
-
-  return String(value);
 }
 
 function formatPesanan(items) {
   items = bacaJSON(items);
 
   if (!items) return "-";
-
-  if (!Array.isArray(items)) {
-    return paparkanJSON(items);
-  }
-
+  if (!Array.isArray(items)) return String(items);
   if (!items.length) return "-";
 
   return items.map((p, i) => {
-    if (typeof p === "string") {
-      return `${i + 1}. ${p}`;
-    }
+    if (typeof p === "string") return `${i + 1}. ${p}`;
 
     const nama = p.name || p.nama || "Item";
     const qty = Number(p.quantity || p.qty || 1);
     const pilihan = p.choice ? ` (${p.choice})` : "";
 
-    let addon = "";
-
-    if (Array.isArray(p.addons) && p.addons.length) {
-      addon = "\n   Tambahan: " + p.addons.map(a => {
-        return typeof a === "object"
-          ? (a.name || a.nama || JSON.stringify(a))
-          : a;
-      }).join(", ");
-    }
+    const addon = Array.isArray(p.addons) && p.addons.length
+      ? "\n   Tambahan: " + p.addons.join(", ")
+      : "";
 
     const harga = p.item_total != null
       ? "\n   Harga: RM" + duit(p.item_total)
@@ -100,25 +71,17 @@ function nomborWhatsApp(fon) {
   return nombor;
 }
 
-// ===============================
 // LOGIN
-// ===============================
 
 function loginPage() {
   app.innerHTML = `
     <h2>Login Pemilik Kedai</h2>
     <p>Masukkan email dan password akaun pemilik.</p>
-
     <form id="loginForm">
-      <input id="email" type="email"
-        placeholder="Email" required>
-
-      <input id="password" type="password"
-        placeholder="Password" required>
-
+      <input id="email" type="email" placeholder="Email" required>
+      <input id="password" type="password" placeholder="Password" required>
       <button type="submit">Login</button>
     </form>
-
     <p id="loginStatus"></p>
   `;
 
@@ -142,9 +105,7 @@ function loginPage() {
   });
 }
 
-// ===============================
 // DASHBOARD
-// ===============================
 
 function dashboard() {
   app.innerHTML = `
@@ -198,12 +159,8 @@ function dashboard() {
 
   document.getElementById("ujiSiren").onclick = async () => {
     const berjaya = await sediakanAudio();
-
-    if (berjaya) {
-      bunyiNotifikasi();
-    } else {
-      alert("Audio tidak dapat diaktifkan. Cuba tekan sekali lagi.");
-    }
+    if (berjaya) bunyiNotifikasi();
+    else alert("Audio tidak dapat diaktifkan. Cuba tekan sekali lagi.");
   };
 
   kemasStatusNoti();
@@ -223,24 +180,15 @@ function kemasStatusNoti() {
   }
 }
 
-// ===============================
-// AUDIO DAN SIREN
-// ===============================
+// AUDIO
 
 async function sediakanAudio() {
   const Audio = window.AudioContext || window.webkitAudioContext;
-
   if (!Audio) return false;
 
   try {
-    if (!audioContext) {
-      audioContext = new Audio();
-    }
-
-    if (audioContext.state === "suspended") {
-      await audioContext.resume();
-    }
-
+    if (!audioContext) audioContext = new Audio();
+    if (audioContext.state === "suspended") await audioContext.resume();
     return audioContext.state === "running";
   } catch (error) {
     console.log("Audio:", error.message);
@@ -255,7 +203,6 @@ function bunyiNotifikasi() {
 
   for (let i = 0; i < 2; i++) {
     const mula = masa + i * 0.9;
-
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
 
@@ -293,10 +240,7 @@ async function aktifkanNotifikasi() {
   await sediakanAudio();
 
   const status = document.getElementById("statusNoti");
-
-  if (status) {
-    status.textContent = "Notifikasi berjaya diaktifkan.";
-  }
+  if (status) status.textContent = "Notifikasi berjaya diaktifkan.";
 
   bunyiNotifikasi();
   await mulaNotifikasi();
@@ -304,9 +248,7 @@ async function aktifkanNotifikasi() {
   alert("Notifikasi Acik Iz berjaya diaktifkan.");
 }
 
-// ===============================
 // TOAST
-// ===============================
 
 function paparToast(teks) {
   let toast = document.getElementById("notiToast");
@@ -314,28 +256,18 @@ function paparToast(teks) {
   if (!toast) {
     toast = document.createElement("div");
     toast.id = "notiToast";
-
     toast.style.cssText = `
-      position:fixed;
-      top:15px;
-      left:5%;
-      width:90%;
-      padding:16px;
-      background:#222;
-      color:white;
-      border-radius:12px;
-      z-index:99999;
-      box-sizing:border-box;
-      box-shadow:0 3px 12px #888;
+      position:fixed;top:15px;left:5%;width:90%;
+      padding:16px;background:#222;color:white;
+      border-radius:12px;z-index:99999;
+      box-sizing:border-box;box-shadow:0 3px 12px #888;
       white-space:pre-wrap;
     `;
-
     document.body.appendChild(toast);
   }
 
   toast.textContent = teks;
   toast.style.display = "block";
-
   clearTimeout(toast.hideTimer);
 
   toast.hideTimer = setTimeout(() => {
@@ -343,9 +275,7 @@ function paparToast(teks) {
   }, 6000);
 }
 
-// ===============================
-// SISTEM NOTIFIKASI
-// ===============================
+// NOTIFIKASI
 
 async function mulaNotifikasi() {
   if (notificationStarted) return;
@@ -370,15 +300,12 @@ async function mulaNotifikasi() {
   }
 
   knownOrderIds = new Set((data || []).map(o => o.id));
-
   notificationStarted = true;
-
   notificationTimer = setInterval(semakPesananBaharu, 15000);
 }
 
 async function semakPesananBaharu() {
   if (sedangSemak) return;
-
   sedangSemak = true;
 
   try {
@@ -407,13 +334,12 @@ async function semakPesananBaharu() {
 }
 
 async function paparAmaranPesanan(order) {
-  const nama = order.name || "Pelanggan";
+  const nama = order.customer_name || "Pelanggan";
   const no = nomborPesanan(order);
   const jumlah = duit(order.total_amount);
 
   paparToast(
-    "📥 PESANAN BAHARU!\n" +
-    no + "\n" +
+    "📥 PESANAN BAHARU!\n" + no + "\n" +
     nama + " - RM" + jumlah
   );
 
@@ -433,10 +359,7 @@ async function paparAmaranPesanan(order) {
       };
 
       if (swRegistration) {
-        await swRegistration.showNotification(
-          "Pesanan Baharu - Acik Iz",
-          pilihan
-        );
+        await swRegistration.showNotification("Pesanan Baharu - Acik Iz", pilihan);
       } else {
         new Notification("Pesanan Baharu - Acik Iz", pilihan);
       }
@@ -456,9 +379,7 @@ function hentikanNotifikasi() {
   knownOrderIds.clear();
 }
 
-// ===============================
 // PAPARAN PESANAN
-// ===============================
 
 async function pesananMasuk() {
   app.innerHTML = `
@@ -478,7 +399,6 @@ async function pesananMasuk() {
       <p>Gagal mengambil pesanan: ${error.message}</p>
       <button id="kembali">⬅ Kembali</button>
     `;
-
     document.getElementById("kembali").onclick = dashboard;
     return;
   }
@@ -489,7 +409,6 @@ async function pesananMasuk() {
       <p>Belum ada pesanan.</p>
       <button id="kembali">⬅ Kembali</button>
     `;
-
     document.getElementById("kembali").onclick = dashboard;
     return;
   }
@@ -509,18 +428,18 @@ async function pesananMasuk() {
 
     const tajuk = document.createElement("h3");
     tajuk.textContent =
-      nomborPesanan(order) + " - " + (order.name || "Pelanggan");
+      nomborPesanan(order) + " - " + (order.customer_name || "Pelanggan");
 
     const butiran = document.createElement("p");
     butiran.style.whiteSpace = "pre-wrap";
 
     butiran.textContent =
-      "Telefon: " + (order.fon || "-") +
-      "\nJenis: " + paparkanJSON(order.order_type) +
-      "\nAlamat: " + (order.deli_add || "-") +
-      "\nPesanan:\n" + formatPesanan(order.order_item) +
+      "Telefon: " + (order.customer_phone || "-") +
+      "\nJenis: " + (order.order_type || "-") +
+      "\nAlamat: " + (order.delivery_address || "-") +
+      "\nPesanan:\n" + formatPesanan(order.order_items) +
       "\nJumlah: RM" + duit(order.total_amount) +
-      "\nNota: " + (order.note || "-") +
+      "\nNota: " + (order.notes || "-") +
       "\nStatus: " + (order.status || "Baru");
 
     item.append(tajuk, butiran);
@@ -535,7 +454,6 @@ async function pesananMasuk() {
 
     butang.disabled = statusReady;
     butang.style.cssText = "width:100%;padding:12px;margin-top:8px;";
-
     butang.onclick = () => tandakanReady(order, butang);
 
     item.appendChild(butang);
@@ -545,17 +463,15 @@ async function pesananMasuk() {
   document.getElementById("kembali").onclick = dashboard;
 }
 
-// ===============================
 // READY + WHATSAPP
-// ===============================
 
 async function tandakanReady(order, butang) {
-  if (!order.fon) {
+  if (!order.customer_phone) {
     alert("Nombor telefon pelanggan tiada.");
     return;
   }
 
-  const nombor = nomborWhatsApp(order.fon);
+  const nombor = nomborWhatsApp(order.customer_phone);
 
   if (!nombor || nombor.length < 10) {
     alert("Nombor telefon pelanggan tidak sah.");
@@ -563,13 +479,12 @@ async function tandakanReady(order, butang) {
   }
 
   const mesej =
-    "Assalamualaikum " + (order.name || "pelanggan") + ".\n\n" +
+    "Assalamualaikum " + (order.customer_name || "pelanggan") + ".\n\n" +
     "Pesanan Acik Iz anda sudah READY! 🍜\n" +
     "Nombor pesanan: " + nomborPesanan(order) + "\n" +
     "Jumlah: RM" + duit(order.total_amount) + "\n\n" +
     "Terima kasih kerana membuat pesanan dengan Acik Iz.";
 
-  // Sediakan tab semasa sentuhan pengguna supaya tidak disekat browser.
   const tab = window.open("about:blank", "_blank");
 
   if (!tab) {
@@ -605,9 +520,7 @@ async function tandakanReady(order, butang) {
   alert("Status pesanan telah dikemas kini. Semak WhatsApp dan tekan Send.");
 }
 
-// ===============================
 // MODUL KEDAI
-// ===============================
 
 function bukaHalaman(nama) {
   if (nama === "Pesanan Masuk") {
@@ -626,26 +539,16 @@ function bukaHalaman(nama) {
 
 app.addEventListener("click", e => {
   const menu = e.target.closest(".menu");
-
-  if (menu && menu.dataset.page) {
-    bukaHalaman(menu.dataset.page);
-  }
+  if (menu && menu.dataset.page) bukaHalaman(menu.dataset.page);
 });
 
-// ===============================
 // RESET PASSWORD
-// ===============================
 
 function paparanReset() {
   app.innerHTML = `
     <h2>Tetapkan Password Baharu</h2>
-
-    <input id="passwordBaru" type="password"
-      placeholder="Password baharu">
-
-    <input id="passwordSahkan" type="password"
-      placeholder="Ulang password baharu">
-
+    <input id="passwordBaru" type="password" placeholder="Password baharu">
+    <input id="passwordSahkan" type="password" placeholder="Ulang password baharu">
     <button id="simpanPassword">Simpan Password</button>
     <p id="resetStatus"></p>
   `;
@@ -676,9 +579,7 @@ function paparanReset() {
   };
 }
 
-// ===============================
 // AUTHENTICATION
-// ===============================
 
 db.auth.onAuthStateChange(event => {
   if (event === "PASSWORD_RECOVERY") {
@@ -686,9 +587,7 @@ db.auth.onAuthStateChange(event => {
   }
 });
 
-// ===============================
 // MULA SISTEM
-// ===============================
 
 async function mula() {
   const { data, error } = await db.auth.getSession();
@@ -698,11 +597,8 @@ async function mula() {
     return;
   }
 
-  if (data.session) {
-    dashboard();
-  } else {
-    loginPage();
-  }
+  if (data.session) dashboard();
+  else loginPage();
 }
 
 mula();
