@@ -461,7 +461,7 @@ async function pesananMasuk() {
     butang.style.cssText = "width:100%;padding:12px;margin-top:8px;";
     butang.onclick = () => tandakanReady(order, butang);
 
-    item.appendChild(butang);
+    item.append(butang);
     senarai.appendChild(item);
   });
 
@@ -476,6 +476,28 @@ async function tandakanReady(order, butang) {
   butang.disabled = true;
   butang.textContent = "Sedang mengemas kini...";
 
+  const nombor = nomborWhatsApp(order.customer_phone);
+
+  if (!order.customer_phone || nombor.length < 10) {
+    butang.disabled = false;
+    butang.textContent = "✓ Tandakan READY & WhatsApp";
+    alert("Nombor telefon pelanggan tidak lengkap. Status belum diubah.");
+    return;
+  }
+
+  const mesej =
+    "Assalamualaikum " + (order.customer_name || "pelanggan") + ".\n\n" +
+    "Pesanan Acik Iz anda sudah READY! 🍜\n" +
+    "Nombor pesanan: " + nomborPesanan(order) + "\n" +
+    "Jumlah: RM" + duit(order.total_amount) + "\n\n" +
+    "Terima kasih kerana membuat pesanan dengan Acik Iz.";
+
+  const url =
+    "https://wa.me/" + nombor +
+    "?text=" + encodeURIComponent(mesej);
+
+  // Buka WhatsApp terus dalam tab yang sama.
+  // Status READY dikemas kini dahulu sebelum keluar ke WhatsApp.
   const { error } = await db
     .from("orders")
     .update({ status: "READY" })
@@ -491,25 +513,7 @@ async function tandakanReady(order, butang) {
   order.status = "READY";
   butang.textContent = "✓ READY";
 
-  const nombor = nomborWhatsApp(order.customer_phone);
-
-  if (!order.customer_phone || nombor.length < 10) {
-    alert("Status pesanan sudah READY, tetapi nombor telefon tidak lengkap. Sila semak nombor pelanggan.");
-    return;
-  }
-
-  const mesej =
-    "Assalamualaikum " + (order.customer_name || "pelanggan") + ".\n\n" +
-    "Pesanan Acik Iz anda sudah READY! 🍜\n" +
-    "Nombor pesanan: " + nomborPesanan(order) + "\n" +
-    "Jumlah: RM" + duit(order.total_amount) + "\n\n" +
-    "Terima kasih kerana membuat pesanan dengan Acik Iz.";
-
-  const url =
-    "https://wa.me/" + nombor +
-    "?text=" + encodeURIComponent(mesej);
-
-  window.location.href = url;
+  window.location.assign(url);
 }
 
 // MODUL KEDAI
