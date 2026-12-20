@@ -65,8 +65,35 @@ function formatPesanan(items) {
   }).join("\n\n");
 }
 
+// AMBIL MAKLUMAT PROMO PESANAN
+async function ambilMaklumatPromo(order) {
+  try {
+    const {data:redemption,error} = await db
+      .from("promo_redemptions")
+      .select("promo_code_id,discount_amount")
+      .eq("order_no",order.order_no)
+      .maybeSingle();
+
+    if (error || !redemption) return null;
+
+    const {data:promo,error:promoError} = await db
+      .from("promo_codes")
+      .select("code")
+      .eq("id",redemption.promo_code_id)
+      .maybeSingle();
+
+    return {
+      code: !promoError && promo ? promo.code : "Promo",
+      discount: Number(redemption.discount_amount || 0)
+    };
+  } catch (error) {
+    console.log("Maklumat promo:",error.message);
+    return null;
+  }
+}
+
 // FORMAT RESIT WHATSAPP
-function formatResit(order) {
+function formatResit(order,promoInfo = null) {
   const items = bacaJSON(order.order_items);
   let senaraiItem = "";
 
@@ -99,6 +126,19 @@ function formatResit(order) {
     ? `\nNota: ${order.notes}`
     : "";
 
+  const jumlahAkhir = Number(order.total_amount || 0);
+  const diskaun = promoInfo ? Number(promoInfo.discount || 0) : 0;
+  const subtotal = jumlahAkhir + diskaun;
+
+  let bahagianPromo = "";
+
+  if (promoInfo) {
+    bahagianPromo =
+      "SUBTOTAL: RM" + duit(subtotal) + "\n" +
+      "Kod Promo: " + promoInfo.code + "\n" +
+      "Diskaun: -RM" + duit(diskaun) + "\n";
+  }
+
   return (
     "🧾 RESIT ACIK IZ\n" +
     "Char Kuetiau Banjir\n" +
@@ -111,13 +151,18 @@ function formatResit(order) {
     "------------------------\n" +
     "SENARAI PESANAN\n" +
     senaraiItem + "\n" +
+    nota + "\n" +
     "------------------------\n" +
-    "JUMLAH: RM" + duit(order.total_amount) + "\n" +
+    bahagianPromo +
+    "JUMLAH BAYAR: RM" + duit(jumlahAkhir) + "\n" +
     "STATUS: READY ✓\n" +
     "------------------------\n" +
     "Pesanan anda sudah siap! 🍜\n" +
     "Terima kasih kerana memilih Acik Iz.\n" +
-    "Dari kuali turun ke hati ❤️"
+    "Dari kuali turun ke hati ❤️\n\n" +
+    "⭐ Puas hati dengan pesanan anda?\n" +
+    "Bantu Acik Iz dengan memberi rating dan review di Google:\n" +
+    "https://www.google.com/search?sca_esv=f1372467171267ae&hl=en-MY&sxsrf=AKL5yDjx9Pnu-eLnAvHAyKwbpjC8nOjc4A:1797775090832&q=acik+iz+char+kuetiau+banjir+%40+doc+mosso+char+banjir+kuala+ lumpur+reviews&uds=AE1YtOqiKPb2pdLXAi8quZ9vbH4aVq_aX8-3H9iFBLpRNK95c5WtYjpIJjjoyGs0E1syHBoowFYzhv92YVTt0K0B0yUQUY035MmCitazqO0WbByCZuhDwx_YmrACZcizmTZA8pXHkg_-4f4iXDjGzr1iSvblhPswxm6LqugEdPzjU2PX_kTCTqJuuX6mqlyXXjv-fRxk2rDXcJ0vVk2F5E-CDseKzprsxQ%3D%3D&sa=X&ved=2ahUKEwiK8rKNkuKYAxV-RmcHHeeGDLkQk8gLegQIGxAB&ictx=1&stq=1&cs=0&lei=8t4na4qxMv6MnesP542yyAs#ebo=2"
   );
 }
 
@@ -138,7 +183,6 @@ function formatTarikh(value) {
     timeZone:"Asia/Kuala_Lumpur"
   });
 }
-
 // WAKTU OPERASI & SPECIAL CLOSE
 
 async function waktuOperasiPage() {
@@ -304,118 +348,6 @@ function paparTetapanWaktu(data) {
 
   document.getElementById("kembali").onclick = dashboard;
 }
-
-// LOGIN
-
-function loginPage() {
-  app.innerHTML = `
-    <h2>Login Acik Iz</h2>
-    <form id="loginForm">
-      <input id="username" type="text" placeholder="Username"
-        autocomplete="username" required>
-      <input id="pin" type="password" placeholder="PIN 6 digit"
-        inputmode="numeric" maxlength="6" pattern="[0-9]{6}"
-        autocomplete="current-password" required>
-      <button type="submit">Login</button>
-    </form>
-    <p id="loginStatus"></p>
-  `;
-
-  document.getElementById("loginForm").addEventListener("submit",async e => {
-    e.preventDefault();
-    const username = document.getElementById("username").value.trim();
-    const pin = document.getElementById("pin").value;
-    const status = document.getElementById("loginStatus");
-
-    if (username.toLowerCase() !== "acikiz") {
-      status.textContent = "Username tidak betul.";
-      return;
-    }
-    if (!/^[0-9]{6}$/.test(pin)) {
-      status.textContent = "PIN mesti 6 digit.";
-      return;
-    }
-
-    status.textContent = "Sedang login...";
-    const {error} = await db.auth.signInWithPassword({
-      email:"izmailurban2u@gmail.com",password:pin
-    });
-
-    if (error) {
-      status.textContent = "Login gagal. Semak PIN.";
-      return;
-    }
-    dashboard();
-  });
-}
-
-// DASHBOARD
-
-function dashboard() {
-  app.innerHTML = `
-    <h2>Dashboard Kedai</h2>
-    <p>Selamat datang ke System Kedai Acik Iz.</p>
-
-    <div class="menu" data-page="Pesanan Masuk">
-      <h3>📥 Pesanan Masuk</h3>
-      <p>Urus pesanan pelanggan dari Order.</p>
-    </div>
-
-    <button id="aktifNoti">🔔 Aktifkan Notifikasi</button>
-    <button id="ujiSiren">🔊 Uji Bunyi Siren</button>
-    <p id="statusNoti"></p>
-
-    <div class="menu" data-page="Jualan">
-      <h3>💰 Jualan</h3>
-      <p>Rekod jualan dan kaedah bayaran.</p>
-    </div>
-
-    <div class="menu" data-page="Menu ON/OFF">
-      <h3>🍜 Menu ON/OFF</h3>
-      <p>Kawal menu, add-on dan pilihan pelanggan.</p>
-    </div>
-
-    <div class="menu" data-page="Waktu Operasi">
-      <h3>🕒 Waktu Operasi & Special Close</h3>
-      <p>Tetapkan jadual automatik dan tutup kedai secara manual.</p>
-    </div>
-
-    <div class="menu" data-page="Kod Diskaun">
-      <h3>🎟️ Kod Diskaun</h3>
-      <p>Cipta promosi, tetapkan syarat dan semak penggunaan.</p>
-    </div>
-
-    <div class="menu" data-page="Laporan">
-      <h3>📊 Laporan</h3>
-      <p>Semak laporan jualan.</p>
-    </div>
-
-    <button id="logout">Log Keluar</button>
-  `;
-
-  app.querySelectorAll(".menu[data-page]").forEach(kad => {
-    kad.addEventListener("click",function() {
-      bukaHalaman(this.dataset.page);
-    });
-  });
-
-  document.getElementById("logout").onclick = async () => {
-    hentikanNotifikasi();
-    await db.auth.signOut();
-    loginPage();
-  };
-
-  document.getElementById("aktifNoti").onclick = aktifkanNotifikasi;
-  document.getElementById("ujiSiren").onclick = async () => {
-    const berjaya = await sediakanAudio();
-    if (berjaya) bunyiNotifikasi();
-    else alert("Audio tidak dapat diaktifkan. Cuba tekan sekali lagi.");
-  };
-
-  kemasStatusNoti();
-  mulaNotifikasi();
-}
-
 function kemasStatusNoti() {
   const status = document.getElementById("statusNoti");
   if (!status) return;
@@ -586,127 +518,6 @@ function hentikanNotifikasi() {
   notificationStarted = false;
   knownOrderIds.clear();
 }
-
-// PAPARAN PESANAN
-
-async function pesananMasuk() {
-  app.innerHTML = `
-    <h2>📥 Pesanan Masuk</h2>
-    <p>Sedang mengambil pesanan...</p>
-    <button id="kembali">⬅ Kembali</button>
-  `;
-
-  const {data,error} = await db.from("orders")
-    .select("*").order("created_at",{ascending:false});
-
-  if (error) {
-    app.innerHTML = `
-      <h2>📥 Pesanan Masuk</h2>
-      <p>Gagal mengambil pesanan: ${error.message}</p>
-      <button id="kembali">⬅ Kembali</button>
-    `;
-    document.getElementById("kembali").onclick = dashboard;
-    return;
-  }
-
-  if (!data || !data.length) {
-    app.innerHTML = `
-      <h2>📥 Pesanan Masuk</h2>
-      <p>Belum ada pesanan.</p>
-      <button id="kembali">⬅ Kembali</button>
-    `;
-    document.getElementById("kembali").onclick = dashboard;
-    return;
-  }
-
-  app.innerHTML = `
-    <h2>📥 Pesanan Masuk (${data.length})</h2>
-    <div id="senaraiPesanan"></div>
-    <button id="kembali">⬅ Kembali</button>
-  `;
-
-  const senarai = document.getElementById("senaraiPesanan");
-  data.forEach(order => {
-    const item = document.createElement("div");
-    item.className = "menu";
-    item.style.cssText = "padding:14px;margin-bottom:12px;";
-    const tajuk = document.createElement("h3");
-    tajuk.textContent = nomborPesanan(order) + " - " +
-      (order.customer_name || "Pelanggan");
-
-    const butiran = document.createElement("p");
-    butiran.style.whiteSpace = "pre-wrap";
-    butiran.textContent =
-      "Telefon: " + (order.customer_phone || "-") +
-      "\nJenis: " + (order.order_type || "-") +
-      "\nAlamat: " + (order.delivery_address || "-") +
-      "\nPesanan:\n" + formatPesanan(order.order_items) +
-      "\nJumlah: RM" + duit(order.total_amount) +
-      "\nNota: " + (order.notes || "-") +
-      "\nStatus: " + (order.status || "Baru");
-
-    item.append(tajuk,butiran);
-    const statusReady = String(order.status || "").toUpperCase() === "READY";
-    const butang = document.createElement("button");
-    butang.textContent = statusReady ? "✓ READY" : "✓ Tandakan READY & WhatsApp";
-    butang.disabled = statusReady;
-    butang.style.cssText = "width:100%;padding:12px;margin-top:8px;";
-    butang.onclick = () => tandakanReady(order,butang);
-    item.append(butang);
-    senarai.appendChild(item);
-  });
-  document.getElementById("kembali").onclick = dashboard;
-}
-
-// READY + WHATSAPP RESIT
-
-async function tandakanReady(order,butang) {
-  if (butang.disabled) return;
-
-  butang.disabled = true;
-  butang.textContent = "Sedang mengemas kini...";
-
-  const nombor = nomborWhatsApp(order.customer_phone);
-
-  if (!order.customer_phone || nombor.length < 10) {
-    butang.disabled = false;
-    butang.textContent = "✓ Tandakan READY & WhatsApp";
-    alert("Nombor telefon pelanggan tidak lengkap. Status belum diubah.");
-    return;
-  }
-
-  const mesej =
-    "Assalamualaikum " + (order.customer_name || "pelanggan") + ".\n\n" +
-    "Pesanan Acik Iz anda sudah READY! 🍜\n\n" +
-    formatResit(order);
-
-  const url = "https://wa.me/" + nombor + "?text=" + encodeURIComponent(mesej);
-
-  const {error} = await db.from("orders")
-    .update({status:"READY"}).eq("id",order.id);
-
-  if (error) {
-    butang.disabled = false;
-    butang.textContent = "✓ Tandakan READY & WhatsApp";
-    alert("Gagal mengemas kini status: " + error.message);
-    return;
-  }
-
-  order.status = "READY";
-  butang.textContent = "✓ READY";
-  window.location.assign(url);
-}
-
-// PAPARAN JUALAN
-
-async function jualanPage() {
-  app.innerHTML = `
-    <h2>💰 Jualan</h2>
-    <p>Sedang mengambil rekod jualan...</p>
-    <button id="kembali">⬅ Kembali</button>
-  `;
-  document.getElementById("kembali").onclick = dashboard;
-
   const {data,error} = await db.from("sales").select(`
     id,order_id,sale_at,payment_method,created_at,
     orders (customer_name,order_no,total_amount)
@@ -794,7 +605,6 @@ async function jualanPage() {
     senarai.appendChild(kad);
   });
 }
-
 // KAWALAN MENU ON/OFF
 
 async function menuControlPage() {
@@ -895,211 +705,6 @@ function paparKawalanMenu(data) {
     senarai.appendChild(bahagian);
   });
 }
-
-// MODUL KOD DISKAUN
-
-async function promoCodePage() {
-  app.innerHTML = `
-    <h2>🎟️ Kod Diskaun</h2>
-    <p>Sedang mengambil senarai menu dan promosi...</p>
-    <button id="kembali">⬅ Kembali</button>
-  `;
-  document.getElementById("kembali").onclick = dashboard;
-
-  const [menuResult,promoResult,redemptionResult] = await Promise.all([
-    db.from("menu_controls").select("item_name,item_type")
-      .eq("item_type","menu").order("item_name"),
-    db.from("promo_codes").select("*").order("created_at",{ascending:false}),
-    db.from("promo_redemptions").select("promo_code_id")
-  ]);
-
-  if (menuResult.error || promoResult.error || redemptionResult.error) {
-    const error = menuResult.error || promoResult.error || redemptionResult.error;
-    app.innerHTML = `
-      <h2>🎟️ Kod Diskaun</h2>
-      <p>Gagal mengambil data: ${error.message}</p>
-      <p>Jika mesej menyebut permission atau RLS, tetapan akses Supabase perlu diperiksa.</p>
-      <button id="kembali">⬅ Kembali</button>
-    `;
-    document.getElementById("kembali").onclick = dashboard;
-    return;
-  }
-
-  const menuList = menuResult.data || [];
-  const promos = promoResult.data || [];
-  const redemptions = redemptionResult.data || [];
-  const bilanganGuna = {};
-
-  redemptions.forEach(r => {
-    bilanganGuna[r.promo_code_id] = (bilanganGuna[r.promo_code_id] || 0) + 1;
-  });
-
-  let editId = null;
-
-  app.innerHTML = `
-    <h2>🎟️ Kod Diskaun</h2>
-    <p>Cipta kod promosi untuk pelanggan ORDER.</p>
-
-    <div class="menu" style="padding:14px;margin-bottom:18px;">
-      <h3 id="tajukPromoForm">➕ Cipta Kod Baharu</h3>
-
-      <label>Kod promosi</label>
-      <input id="promoCode" type="text" placeholder="Contoh: JIMAT2"
-        style="width:100%;padding:12px;margin:7px 0 12px;text-transform:uppercase;">
-
-      <label>Jenis diskaun</label>
-      <select id="promoType" style="width:100%;padding:12px;margin:7px 0 12px;">
-        <option value="fixed">Potongan RM</option>
-        <option value="percent">Potongan peratus (%)</option>
-      </select>
-
-      <label>Nilai diskaun</label>
-      <input id="promoValue" type="number" min="0.01" step="0.01"
-        placeholder="Contoh: 2"
-        style="width:100%;padding:12px;margin:7px 0 12px;">
-
-      <label>Kuantiti minimum item yang sama</label>
-      <input id="promoQty" type="number" min="2" step="1" value="2"
-        style="width:100%;padding:12px;margin:7px 0 12px;">
-
-      <h3>Menu yang layak</h3>
-      <p>Pelanggan perlu beli kuantiti minimum bagi salah satu menu yang dipilih.</p>
-      <div id="promoMenuList"></div>
-
-      <label>Tarikh mula</label>
-      <input id="promoStart" type="date"
-        style="width:100%;padding:12px;margin:7px 0 12px;">
-
-      <label>Tarikh tamat</label>
-      <input id="promoEnd" type="date"
-        style="width:100%;padding:12px;margin:7px 0 12px;">
-
-      <label style="display:flex;gap:10px;align-items:center;padding:10px 0;">
-        <input id="promoActive" type="checkbox" checked style="width:22px;height:22px;">
-        <strong>Aktifkan kod promosi</strong>
-      </label>
-
-      <button id="simpanPromo" style="width:100%;padding:14px;margin-top:10px;">
-        💾 Simpan Kod Diskaun
-      </button>
-      <button id="batalEditPromo" style="width:100%;padding:12px;display:none;">
-        Batal Kemaskini
-      </button>
-      <p id="promoStatus"></p>
-    </div>
-
-    <h3>📋 Senarai Kod Promosi</h3>
-    <div id="senaraiPromo"></div>
-    <button id="kembali">⬅ Kembali</button>
-  `;
-
-  document.getElementById("kembali").onclick = dashboard;
-
-  const menuContainer = document.getElementById("promoMenuList");
-
-  if (!menuList.length) {
-    menuContainer.textContent = "Tiada menu utama ditemui dalam Menu ON/OFF.";
-  }
-
-  menuList.forEach(item => {
-    const label = document.createElement("label");
-    label.style.cssText =
-      "display:flex;gap:10px;align-items:center;padding:9px;border-bottom:1px solid #ddd;";
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.className = "promoMenuCheck";
-    checkbox.value = item.item_name;
-    checkbox.style.cssText = "width:20px;height:20px;";
-    const teks = document.createElement("span");
-    teks.textContent = item.item_name;
-    label.append(checkbox,teks);
-    menuContainer.appendChild(label);
-  });
-
-  function tarikhInput(value) {
-    if (!value) return "";
-    const d = new Date(value);
-    if (isNaN(d.getTime())) return "";
-    return new Intl.DateTimeFormat("en-CA",{
-      timeZone:"Asia/Kuala_Lumpur",
-      year:"numeric",month:"2-digit",day:"2-digit"
-    }).format(d);
-  }
-
-  function resetPromoForm() {
-    editId = null;
-    document.getElementById("tajukPromoForm").textContent = "➕ Cipta Kod Baharu";
-    document.getElementById("promoCode").value = "";
-    document.getElementById("promoType").value = "fixed";
-    document.getElementById("promoValue").value = "";
-    document.getElementById("promoQty").value = 2;
-    document.getElementById("promoStart").value = "";
-    document.getElementById("promoEnd").value = "";
-    document.getElementById("promoActive").checked = true;
-    document.querySelectorAll(".promoMenuCheck").forEach(c => c.checked = false);
-    document.getElementById("simpanPromo").textContent = "💾 Simpan Kod Diskaun";
-    document.getElementById("batalEditPromo").style.display = "none";
-    document.getElementById("promoStatus").textContent = "";
-  }
-
-  function pilihPromo(promo) {
-    editId = promo.id;
-    document.getElementById("tajukPromoForm").textContent = "✏️ Kemaskini Kod";
-    document.getElementById("promoCode").value = promo.code || "";
-    document.getElementById("promoType").value = promo.discount_type || "fixed";
-    document.getElementById("promoValue").value = promo.discount_value;
-    document.getElementById("promoQty").value = promo.min_same_item_qty || 2;
-    document.getElementById("promoStart").value = tarikhInput(promo.starts_at);
-    document.getElementById("promoEnd").value = tarikhInput(promo.ends_at);
-    document.getElementById("promoActive").checked = Boolean(promo.is_active);
-
-    const layak = Array.isArray(promo.eligible_items) ? promo.eligible_items : [];
-    document.querySelectorAll(".promoMenuCheck").forEach(c => {
-      c.checked = layak.includes(c.value);
-    });
-
-    document.getElementById("simpanPromo").textContent = "💾 Kemaskini Kod";
-    document.getElementById("batalEditPromo").style.display = "block";
-    document.getElementById("promoStatus").textContent = "";
-    window.scrollTo({top:0,behavior:"smooth"});
-  }
-
-  function paparSenaraiPromo() {
-    const senarai = document.getElementById("senaraiPromo");
-    senarai.innerHTML = "";
-
-    if (!promos.length) {
-      senarai.textContent = "Belum ada kod promosi.";
-      return;
-    }
-
-    promos.forEach(promo => {
-      const kad = document.createElement("div");
-      kad.className = "menu";
-      kad.style.cssText = "padding:14px;margin-bottom:12px;";
-
-      const tajuk = document.createElement("h3");
-      tajuk.textContent = promo.code;
-
-      const butiran = document.createElement("p");
-      butiran.style.whiteSpace = "pre-wrap";
-      const jenisDiskaun = promo.discount_type === "percent"
-        ? duit(promo.discount_value) + "%"
-        : "RM" + duit(promo.discount_value);
-      const menuLayak = Array.isArray(promo.eligible_items)
-        ? promo.eligible_items.join(", ") : "-";
-
-      butiran.textContent =
-        "Diskaun: " + jenisDiskaun +
-        "\nMinimum item sama: " + promo.min_same_item_qty +
-        "\nMenu layak: " + menuLayak +
-        "\nMula: " + (promo.starts_at ? formatTarikh(promo.starts_at) : "Tiada had") +
-        "\nTamat: " + (promo.ends_at ? formatTarikh(promo.ends_at) : "Tiada had") +
-        "\nPenggunaan: " + (bilanganGuna[promo.id] || 0) +
-        "\nStatus: " + (promo.is_active ? "ON" : "OFF");
-
-      const edit = document.createElement("button");
-      edit.textContent = "✏️ Edit";
       edit.style.cssText = "width:48%;padding:11px;margin:4px 1%;";
       edit.onclick = () => pilihPromo(promo);
 
@@ -1219,7 +824,6 @@ async function promoCodePage() {
 
   paparSenaraiPromo();
 }
-
 // MODUL KEDAI
 
 function bukaHalaman(nama) {
