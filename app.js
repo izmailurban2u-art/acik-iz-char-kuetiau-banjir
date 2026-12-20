@@ -114,8 +114,6 @@ async function dapatkanButiranPromo(order) {
     subtotalItem = jumlahAkhir + diskaun;
   }
 
-  // Jika rekod promo tiada tetapi jumlah item lebih tinggi
-  // daripada jumlah akhir, beza digunakan sebagai anggaran diskaun.
   if (diskaun <= 0 && subtotalItem > jumlahAkhir) {
     diskaun = subtotalItem - jumlahAkhir;
   }
@@ -459,7 +457,7 @@ function dashboard() {
 
     <div class="menu" data-page="Laporan">
       <h3>📊 Laporan</h3>
-      <p>Semak laporan jualan.</p>
+      <p>Semak laporan jualan harian, bulanan dan tahunan.</p>
     </div>
 
     <button id="logout">Log Keluar</button>
@@ -747,7 +745,6 @@ async function tandakanReady(order,butang) {
     return;
   }
 
-  // Sediakan resit termasuk maklumat promo dahulu.
   const resit = await formatResit(order);
 
   const mesej =
@@ -1295,6 +1292,237 @@ async function promoCodePage() {
   paparSenaraiPromo();
 }
 
+// MODUL LAPORAN JUALAN
+
+async function laporanPage() {
+  const tarikhSekarang = new Date();
+  const tarikhMalaysia = new Intl.DateTimeFormat("en-CA", {
+    timeZone:"Asia/Kuala_Lumpur",
+    year:"numeric",
+    month:"2-digit",
+    day:"2-digit"
+  }).format(tarikhSekarang);
+
+  app.innerHTML = `
+    <h2>📊 Laporan Jualan</h2>
+
+    <label>Jenis laporan</label>
+    <select id="jenisLaporan" style="width:100%;padding:12px;margin:8px 0;">
+      <option value="harian">Harian</option>
+      <option value="bulanan">Bulanan</option>
+      <option value="tahunan">Tahunan</option>
+    </select>
+
+    <label id="labelTarikhLaporan">Pilih tarikh</label>
+    <input id="tarikhLaporan" type="date" value="${tarikhMalaysia}"
+      style="width:100%;padding:12px;margin:8px 0;">
+
+    <button id="cariLaporan" style="width:100%;padding:13px;margin:10px 0;">
+      🔍 Papar Laporan
+    </button>
+
+    <p id="statusLaporan">Sedang menyediakan laporan...</p>
+    <div id="hasilLaporan"></div>
+
+    <button id="kembali">⬅ Kembali</button>
+  `;
+
+  document.getElementById("kembali").onclick = dashboard;
+
+  const jenisInput = document.getElementById("jenisLaporan");
+  const tarikhInput = document.getElementById("tarikhLaporan");
+  const labelTarikh = document.getElementById("labelTarikhLaporan");
+
+  jenisInput.onchange = () => {
+    if (jenisInput.value === "bulanan") {
+      labelTarikh.textContent = "Pilih bulan";
+      tarikhInput.type = "month";
+      tarikhInput.value = tarikhMalaysia.substring(0,7);
+    } else if (jenisInput.value === "tahunan") {
+      labelTarikh.textContent = "Pilih tahun";
+      tarikhInput.type = "number";
+      tarikhInput.min = "2000";
+      tarikhInput.max = "2100";
+      tarikhInput.value = String(tarikhSekarang.getFullYear());
+    } else {
+      labelTarikh.textContent = "Pilih tarikh";
+      tarikhInput.type = "date";
+      tarikhInput.value = tarikhMalaysia;
+    }
+  };
+
+  async function paparLaporan() {
+    const jenis = jenisInput.value;
+    const nilaiTarikh = tarikhInput.value;
+    const status = document.getElementById("statusLaporan");
+    const hasil = document.getElementById("hasilLaporan");
+    const butang = document.getElementById("cariLaporan");
+
+    if (!nilaiTarikh) {
+      status.textContent = "Sila pilih tempoh laporan dahulu.";
+      return;
+    }
+
+    let mula;
+    let akhir;
+    let tajuk;
+
+    if (jenis === "harian") {
+      mula = new Date(`${nilaiTarikh}T00:00:00+08:00`);
+      akhir = new Date(mula.getTime() + 24 * 60 * 60 * 1000);
+      tajuk = "Laporan Harian: " + formatTarikhRingkas(nilaiTarikh);
+    } else if (jenis === "bulanan") {
+      const bahagian = nilaiTarikh.split("-");
+      if (bahagian.length !== 2) {
+        status.textContent = "Format bulan tidak sah.";
+        return;
+      }
+
+      const tahun = Number(bahagian[0]);
+      const bulan = Number(bahagian[1]);
+
+      if (!tahun || bulan < 1 || bulan > 12) {
+        status.textContent = "Bulan atau tahun tidak sah.";
+        return;
+      }
+
+      const bulanMula = String(bulan).padStart(2,"0");
+      const bulanSeterusnya = bulan === 12 ? 1 : bulan + 1;
+      const tahunSeterusnya = bulan === 12 ? tahun + 1 : tahun;
+      const bulanAkhir = String(bulanSeterusnya).padStart(2,"0");
+
+      mula = new Date(`${tahun}-${bulanMula}-01T00:00:00+08:00`);
+      akhir = new Date(`${tahunSeterusnya}-${bulanAkhir}-01T00:00:00+08:00`);
+
+      tajuk = "Laporan Bulanan: " + bulanMula + "/" + tahun;
+    } else {
+      const tahun = Number(nilaiTarikh);
+
+      if (!Number.isInteger(tahun) || tahun < 2000 || tahun > 2100) {
+        status.textContent = "Sila masukkan tahun yang sah.";
+        return;
+      }
+
+      mula = new Date(`${tahun}-01-01T00:00:00+08:00`);
+      akhir = new Date(`${tahun + 1}-01-01T00:00:00+08:00`);
+      tajuk = "Laporan Tahunan: " + tahun;
+    }
+
+    butang.disabled = true;
+    butang.textContent = "Sedang mengambil data...";
+    status.textContent = "Sedang mengira jualan...";
+    hasil.innerHTML = "";
+
+    const {data,error} = await db.from("sales").select(`
+      id,sale_at,payment_method,
+      orders (order_no,total_amount)
+    `)
+      .gte("sale_at",mula.toISOString())
+      .lt("sale_at",akhir.toISOString())
+      .order("sale_at",{ascending:true});
+
+    butang.disabled = false;
+    butang.textContent = "🔍 Papar Laporan";
+
+    if (error) {
+      status.textContent = "Gagal mengambil laporan: " + error.message;
+      return;
+    }
+
+    const rekod = data || [];
+
+    let jumlahJualan = 0;
+    let jumlahTunai = 0;
+    let jumlahTransfer = 0;
+    let jumlahBelumBayar = 0;
+
+    let bilTunai = 0;
+    let bilTransfer = 0;
+    let bilBelumBayar = 0;
+
+    rekod.forEach(item => {
+      const order = item.orders || {};
+      const jumlah = Number(order.total_amount || 0);
+      const kaedah = String(item.payment_method || "").toLowerCase();
+
+      jumlahJualan += jumlah;
+
+      if (kaedah === "tunai") {
+        jumlahTunai += jumlah;
+        bilTunai++;
+      } else if (kaedah === "transfer") {
+        jumlahTransfer += jumlah;
+        bilTransfer++;
+      } else {
+        jumlahBelumBayar += jumlah;
+        bilBelumBayar++;
+      }
+    });
+
+    hasil.innerHTML = `
+      <div class="menu" style="padding:14px;margin:12px 0;">
+        <h3>${tajuk}</h3>
+
+        <p>Jumlah Resit</p>
+        <h2>${rekod.length}</h2>
+
+        <hr>
+
+        <p>Jumlah Jualan</p>
+        <h2>RM${duit(jumlahJualan)}</h2>
+
+        <hr>
+
+        <h3>💵 Pecahan Bayaran</h3>
+
+        <p>🟢 Tunai (${bilTunai} resit)</p>
+        <h3>RM${duit(jumlahTunai)}</h3>
+
+        <p>🔵 Transfer (${bilTransfer} resit)</p>
+        <h3>RM${duit(jumlahTransfer)}</h3>
+
+        <p>🟠 Belum Pilih Bayaran (${bilBelumBayar} resit)</p>
+        <h3>RM${duit(jumlahBelumBayar)}</h3>
+      </div>
+
+      <h3>📋 Senarai Jualan</h3>
+      <div id="senaraiLaporan"></div>
+    `;
+
+    const senarai = document.getElementById("senaraiLaporan");
+
+    if (!rekod.length) {
+      senarai.textContent = "Tiada rekod jualan untuk tempoh ini.";
+    } else {
+      rekod.forEach(item => {
+        const order = item.orders || {};
+        const kad = document.createElement("div");
+        kad.className = "menu";
+        kad.style.cssText = "padding:12px;margin-bottom:8px;white-space:pre-wrap;";
+
+        kad.textContent =
+          nomborPesanan(order) +
+          "\nTarikh: " + formatTarikh(item.sale_at) +
+          "\nBayaran: " + (item.payment_method || "Belum pilih bayaran") +
+          "\nJumlah: RM" + duit(order.total_amount);
+
+        senarai.appendChild(kad);
+      });
+    }
+
+    status.textContent = "✓ Laporan berjaya dipaparkan.";
+  }
+
+  function formatTarikhRingkas(value) {
+    const bahagian = value.split("-");
+    return bahagian[2] + "/" + bahagian[1] + "/" + bahagian[0];
+  }
+
+  document.getElementById("cariLaporan").onclick = paparLaporan;
+
+  await paparLaporan();
+}
+
 // MODUL KEDAI
 
 function bukaHalaman(nama) {
@@ -1316,6 +1544,10 @@ function bukaHalaman(nama) {
   }
   if (nama === "Kod Diskaun") {
     promoCodePage();
+    return;
+  }
+  if (nama === "Laporan") {
+    laporanPage();
     return;
   }
 
@@ -1379,4 +1611,4 @@ async function mula() {
   else loginPage();
 }
 
-mula();
+mula(); 
