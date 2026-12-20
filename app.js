@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
@@ -66,6 +65,62 @@ function formatPesanan(items) {
   }).join("\n\n");
 }
 
+// FORMAT RESIT WHATSAPP
+function formatResit(order) {
+  const items = bacaJSON(order.order_items);
+  let senaraiItem = "";
+
+  if (Array.isArray(items) && items.length) {
+    senaraiItem = items.map((p,i) => {
+      if (typeof p === "string") {
+        return `${i+1}. ${p}`;
+      }
+
+      const nama = p.name || p.nama || "Item";
+      const qty = Number(p.quantity || p.qty || 1);
+      const pilihan = p.choice ? ` (${p.choice})` : "";
+      const addon = Array.isArray(p.addons) && p.addons.length
+        ? `\n   Tambahan: ${p.addons.join(", ")}` : "";
+      const harga = p.item_total != null
+        ? `\n   RM${duit(p.item_total)}` : "";
+
+      return `${i+1}. ${nama}${pilihan} × ${qty}${addon}${harga}`;
+    }).join("\n\n");
+  } else {
+    senaraiItem = formatPesanan(order.order_items);
+  }
+
+  const jenis = String(order.order_type || "-");
+  const alamat = order.delivery_address
+    ? `\nAlamat: ${order.delivery_address}`
+    : "";
+
+  const nota = order.notes
+    ? `\nNota: ${order.notes}`
+    : "";
+
+  return (
+    "🧾 RESIT ACIK IZ\n" +
+    "Char Kuetiau Banjir\n" +
+    "------------------------\n" +
+    "No. Pesanan: " + nomborPesanan(order) + "\n" +
+    "Tarikh: " + formatTarikh(order.created_at) + "\n" +
+    "Pelanggan: " + (order.customer_name || "Pelanggan") + "\n" +
+    "Telefon: " + (order.customer_phone || "-") + "\n" +
+    "Jenis: " + jenis + alamat + "\n" +
+    "------------------------\n" +
+    "SENARAI PESANAN\n" +
+    senaraiItem + "\n" +
+    "------------------------\n" +
+    "JUMLAH: RM" + duit(order.total_amount) + "\n" +
+    "STATUS: READY ✓\n" +
+    "------------------------\n" +
+    "Pesanan anda sudah siap! 🍜\n" +
+    "Terima kasih kerana memilih Acik Iz.\n" +
+    "Dari kuali turun ke hati ❤️"
+  );
+}
+
 function nomborWhatsApp(fon) {
   let nombor = String(fon || "").replace(/\D/g,"");
   if (nombor.startsWith("0")) nombor = "60" + nombor.substring(1);
@@ -79,7 +134,8 @@ function formatTarikh(value) {
   if (isNaN(tarikh.getTime())) return "-";
   return tarikh.toLocaleString("ms-MY", {
     day:"2-digit",month:"2-digit",year:"numeric",
-    hour:"2-digit",minute:"2-digit",hour12:true
+    hour:"2-digit",minute:"2-digit",hour12:true,
+    timeZone:"Asia/Kuala_Lumpur"
   });
 }
 
@@ -602,12 +658,14 @@ async function pesananMasuk() {
   document.getElementById("kembali").onclick = dashboard;
 }
 
-// READY + WHATSAPP
+// READY + WHATSAPP RESIT
 
 async function tandakanReady(order,butang) {
   if (butang.disabled) return;
+
   butang.disabled = true;
   butang.textContent = "Sedang mengemas kini...";
+
   const nombor = nomborWhatsApp(order.customer_phone);
 
   if (!order.customer_phone || nombor.length < 10) {
@@ -619,12 +677,11 @@ async function tandakanReady(order,butang) {
 
   const mesej =
     "Assalamualaikum " + (order.customer_name || "pelanggan") + ".\n\n" +
-    "Pesanan Acik Iz anda sudah READY! 🍜\n" +
-    "Nombor pesanan: " + nomborPesanan(order) + "\n" +
-    "Jumlah: RM" + duit(order.total_amount) + "\n\n" +
-    "Terima kasih kerana membuat pesanan dengan Acik Iz.";
+    "Pesanan Acik Iz anda sudah READY! 🍜\n\n" +
+    formatResit(order);
 
   const url = "https://wa.me/" + nombor + "?text=" + encodeURIComponent(mesej);
+
   const {error} = await db.from("orders")
     .update({status:"READY"}).eq("id",order.id);
 
@@ -634,6 +691,7 @@ async function tandakanReady(order,butang) {
     alert("Gagal mengemas kini status: " + error.message);
     return;
   }
+
   order.status = "READY";
   butang.textContent = "✓ READY";
   window.location.assign(url);
