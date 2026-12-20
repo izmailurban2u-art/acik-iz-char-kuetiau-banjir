@@ -12,7 +12,7 @@ let notificationStarted = false;
 let sedangSemak = false;
 
 // LINK GOOGLE REVIEW - TELEFON KHALIS
-const GOOGLE_REVIEW_LINK = "https://www.google.com/search?sca_esv=63e18edc07cc1565&sxsrf=AKL5yDjMFT7ufLGjDecazFAGEKjs5ZisSg:1797784025439&q=acik+iz+char+kuetiau+banjir+%40+doc+mosso+char+banjir+kuala+lumpur+reviews&uds=AE2AFgYyt9Chc9J6Ii-PsnLBTkJBuUelCBbhoZlwOit50QfHuXTXfZKwBOOUqB0FL3ZIZwrRoi7jdciOEKR0P4i2gLysD-9WkuivkKkZ9MbJUPw1V8c2bnx-IctIUTEmlz_WJUY4Ogc5652fxQ2vr-GjhpqWTketeshtkJrcjQhQefEcO_q7QwSZqRjSGhkkdMpzsjJSm7AcOBW6HRe3kErX9IaAaQTnH43JbE4QWeepRxTl943AG5JUD40MxcsputjARxtKBTPTtI2NlNS-AnTCoKYN65BMPVUSOAkJGBVXYuCTqHUZSTT9JbcpxEceByyneOoA9UiWCrLjvcaZ5gTFVdrQVI0c0STQqzitUeFrVDSdSYrmvCMQ7lmNGvUtVZ-JywMHTsWpwBEFL-r_sMmZFfRYAN-kbKBKxznxocd6q7TVWv-aqPqBOmKR4_f4r4Kh-rHzbF24qjAn_xgilvSdwAQgCvdATLKspO54GEVNtxdtmdsq15oZFPljWgH0jKmoUV5w9kYY-y5lFAQOiCSXr4VzMQEodDsLbGvlpgcpJShQt-98sEcq5EpYDt91mWltt-GsdpaQ&si=AE1YtOqiKPb2pdLXAi8quZ9vbH4aVq_aX8-3H9iFBLpRNK95c5WtYjpIJjjoyGs0E1syHBoowFYzhv92YVTt0K0B0yUQUY035MmCitazqO0WbByCZuhDwx_YmrACZcizmTZA8pXHkg_-4f4iXDjGzr1iSvblhPswxm6LqugEdPzjU2PX_kTCTqJuuX6mqlyXXjv-fRxk2rDXcJ0vVk2F5E-CDseKzprsxQ%3D%3D&sa=X&ved=2ahUKEwiqgOCxs-KYAxVjVmwGHbXOJMEQk8gLegQIHBAB&ictx=1&biw=360&bih=672&dpr=2#ebo=2";
+const GOOGLE_REVIEW_LINK = "https://www.google.com/search?sca_esv=63e18edc07cc1565&sxsrf=AKL5yDjMFT7ufLGjDecazFAGEKjs5ZisSg:1797784025439&q=acik+iz+char+kuetiau+banjir+%40+doc+mosso+char+banjir+kuala+lumper+reviews&uds=AE2AFgYyt9Chc9J6Ii-PsnLBTkJBuUelCBbhoZlwOit50QfHuXTXfZKwBOOUqB0FL3ZIZwrRoi7jdciOEKR0P4i2gLysD-9WkuivkKkZ9MbJUPw1V8c2bnx-IctIUTEmlz_WJUY4Ogc5652fxQ2vr-GjhpqWTketeshtkJrcjQhQefEcO_q7QwSZqRjSGhkkdMpzsjJSm7AcOBW6HRe3kErX9IaAaQTnH43JbE4QWeepRxTl943AG5JUD40MxcsputjARxtKBTPTtI2NlNS-AnTCoKYN65BMPVUSOAkJGBVXYuCTqHUZSTT9JbcpxEceByyneOoA9UiWCrLjvcaZ5gTFVdrQVI0c0STQqzitUeFrVDSdSYrmvCMQ7lmNGvUtVZ-JywMHTsWpwBEFL-r_sMmZFfRYAN-kbKBKxznxocd6q7TVWv-aqPqBOmKR4_f4r4Kh-rHzbF24qjAn_xgilvSdwAQgCvdATLKspO54GEVNtxdtmdsq15oZFPljWgH0jKmoUV5w9kYY-y5lFAQOiCSXr4VzMQEodDsLbGvlpgcpJShQt-98sEcq5EpYDt91mWltt-GsdpaQ&sa=X&ved=2ahUKEwiqgOCxs-KYAxVjVmwGHbXOJMEQk8gLegQIHBAB&ictx=1&biw=360&bih=672&dpr=2#ebo=2";
 
 // JADUAL OPERASI IKUT GRAB
 const jadualAsal = {
@@ -68,8 +68,68 @@ function formatPesanan(items) {
   }).join("\n\n");
 }
 
+// DAPATKAN MAKLUMAT PROMO UNTUK RESIT
+async function dapatkanButiranPromo(order) {
+  const jumlahAkhir = Number(order.total_amount || 0);
+  let kodPromo = "";
+  let diskaun = 0;
+
+  if (order.order_no != null) {
+    const {data,error} = await db.from("promo_redemptions")
+      .select("promo_code_id,discount_amount")
+      .eq("order_no",order.order_no)
+      .limit(1)
+      .maybeSingle();
+
+    if (!error && data) {
+      diskaun = Number(data.discount_amount || 0);
+
+      if (data.promo_code_id) {
+        const {data:promo,error:promoError} = await db.from("promo_codes")
+          .select("code")
+          .eq("id",data.promo_code_id)
+          .maybeSingle();
+
+        if (!promoError && promo) {
+          kodPromo = promo.code || "";
+        }
+      }
+    }
+  }
+
+  const items = bacaJSON(order.order_items);
+  let subtotalItem = 0;
+  let adaHargaItem = false;
+
+  if (Array.isArray(items)) {
+    items.forEach(item => {
+      if (item && typeof item === "object" && item.item_total != null) {
+        subtotalItem += Number(item.item_total) || 0;
+        adaHargaItem = true;
+      }
+    });
+  }
+
+  if (!adaHargaItem) {
+    subtotalItem = jumlahAkhir + diskaun;
+  }
+
+  // Jika rekod promo tiada tetapi jumlah item lebih tinggi
+  // daripada jumlah akhir, beza digunakan sebagai anggaran diskaun.
+  if (diskaun <= 0 && subtotalItem > jumlahAkhir) {
+    diskaun = subtotalItem - jumlahAkhir;
+  }
+
+  return {
+    subtotal:subtotalItem,
+    kodPromo,
+    diskaun,
+    jumlahAkhir
+  };
+}
+
 // FORMAT RESIT WHATSAPP
-function formatResit(order) {
+async function formatResit(order) {
   const items = bacaJSON(order.order_items);
   let senaraiItem = "";
 
@@ -93,6 +153,8 @@ function formatResit(order) {
     senaraiItem = formatPesanan(order.order_items);
   }
 
+  const promo = await dapatkanButiranPromo(order);
+
   const jenis = String(order.order_type || "-");
   const alamat = order.delivery_address
     ? `\nAlamat: ${order.delivery_address}`
@@ -115,7 +177,11 @@ function formatResit(order) {
     "SENARAI PESANAN\n" +
     senaraiItem + "\n" +
     "------------------------\n" +
-    "JUMLAH: RM" + duit(order.total_amount) + "\n" +
+    "SUBTOTAL: RM" + duit(promo.subtotal) + "\n" +
+    "KOD PROMO: " + (promo.kodPromo || "Tiada") + "\n" +
+    "DISKAUN: -RM" + duit(promo.diskaun) + "\n" +
+    "------------------------\n" +
+    "JUMLAH BAYAR: RM" + duit(promo.jumlahAkhir) + "\n" +
     "STATUS: READY ✓\n" +
     "------------------------\n" +
     "Pesanan anda sudah siap! 🍜\n" +
@@ -681,10 +747,13 @@ async function tandakanReady(order,butang) {
     return;
   }
 
+  // Sediakan resit termasuk maklumat promo dahulu.
+  const resit = await formatResit(order);
+
   const mesej =
     "Assalamualaikum " + (order.customer_name || "pelanggan") + ".\n\n" +
     "Pesanan Acik Iz anda sudah READY! 🍜\n\n" +
-    formatResit(order);
+    resit;
 
   const url = "https://wa.me/" + nombor + "?text=" + encodeURIComponent(mesej);
 
