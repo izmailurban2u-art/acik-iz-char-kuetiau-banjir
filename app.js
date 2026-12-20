@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
@@ -153,6 +154,16 @@ function dashboard() {
 
     <button id="logout">Log Keluar</button>
   `;
+
+  // PAUTAN KLIK KAD SECARA TERUS
+  const semuaKad = app.querySelectorAll(".menu[data-page]");
+
+  semuaKad.forEach(kad => {
+    kad.addEventListener("click", function() {
+      const halaman = this.dataset.page;
+      bukaHalaman(halaman);
+    });
+  });
 
   document.getElementById("logout").onclick = async () => {
     hentikanNotifikasi();
@@ -736,7 +747,8 @@ function paparKawalanMenu(data) {
       butang.style.background = item.is_available ? "#16803c" : "#b42318";
       butang.style.color = "white";
 
-      butang.onclick = async () => {
+      butang.onclick = async (e) => {
+        e.stopPropagation();
         butang.disabled = true;
         butang.textContent = "...";
 
@@ -797,11 +809,6 @@ function bukaHalaman(nama) {
 
   document.getElementById("kembali").onclick = dashboard;
 }
-
-app.addEventListener("click", e => {
-  const menu = e.target.closest(".menu");
-  if (menu && menu.dataset.page) bukaHalaman(menu.dataset.page);
-});
 
 // RESET PASSWORD
 
