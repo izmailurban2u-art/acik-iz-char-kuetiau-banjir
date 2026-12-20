@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://sewsfaphyplkmzavbrer.supabase.co";
 const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 
@@ -12,6 +11,48 @@ let swRegistration = null;
 let notificationStarted = false;
 let sedangSemak = false;
 
+// JADUAL OPERASI IKUT GRAB
+const jadualAsal = {
+  monday: [
+    { open: "19:30", close: "23:59" },
+    { open: "", close: "" }
+  ],
+  tuesday: [
+    { open: "00:00", close: "00:30" },
+    { open: "19:30", close: "23:59" }
+  ],
+  wednesday: [
+    { open: "00:00", close: "00:30" },
+    { open: "19:30", close: "23:59" }
+  ],
+  thursday: [
+    { open: "00:00", close: "00:30" },
+    { open: "19:30", close: "23:59" }
+  ],
+  friday: [
+    { open: "00:00", close: "00:30" },
+    { open: "19:30", close: "23:59" }
+  ],
+  saturday: [
+    { open: "00:00", close: "00:30" },
+    { open: "19:30", close: "23:59" }
+  ],
+  sunday: [
+    { open: "00:00", close: "01:00" },
+    { open: "", close: "" }
+  ]
+};
+
+const namaHari = [
+  ["sunday", "Ahad"],
+  ["monday", "Isnin"],
+  ["tuesday", "Selasa"],
+  ["wednesday", "Rabu"],
+  ["thursday", "Khamis"],
+  ["friday", "Jumaat"],
+  ["saturday", "Sabtu"]
+];
+
 function duit(value) {
   return Number(value || 0).toFixed(2);
 }
@@ -23,6 +64,7 @@ function nomborPesanan(order) {
 
 function bacaJSON(value) {
   if (value == null || value === "") return null;
+
   if (typeof value === "string") {
     try {
       return JSON.parse(value);
@@ -30,6 +72,7 @@ function bacaJSON(value) {
       return value;
     }
   }
+
   return value;
 }
 
@@ -85,6 +128,214 @@ function formatTarikh(value) {
     minute: "2-digit",
     hour12: true
   });
+}
+
+// WAKTU OPERASI & SPECIAL CLOSE
+
+async function waktuOperasiPage() {
+  app.innerHTML = `
+    <h2>🕒 Waktu Operasi</h2>
+    <p>Sedang mengambil tetapan...</p>
+    <button id="kembali">⬅ Kembali</button>
+  `;
+
+  document.getElementById("kembali").onclick = dashboard;
+
+  const { data, error } = await db
+    .from("store_settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (error || !data) {
+    app.innerHTML = `
+      <h2>🕒 Waktu Operasi</h2>
+      <p>Gagal mengambil tetapan waktu operasi.</p>
+      <p>${error ? error.message : "Rekod tetapan tidak dijumpai."}</p>
+      <button id="kembali">⬅ Kembali</button>
+    `;
+
+    document.getElementById("kembali").onclick = dashboard;
+    return;
+  }
+
+  paparTetapanWaktu(data);
+}
+
+function paparTetapanWaktu(data) {
+  const simpanan = data.operating_hours || {};
+  const hours = {};
+
+  namaHari.forEach(([key]) => {
+    const asal = jadualAsal[key];
+
+    if (Array.isArray(simpanan[key])) {
+      hours[key] = simpanan[key];
+    } else if (simpanan[key] && simpanan[key].open) {
+      // Sokongan sementara untuk format jadual lama
+      hours[key] = [
+        {
+          open: simpanan[key].open,
+          close: simpanan[key].close
+        },
+        { open: "", close: "" }
+      ];
+    } else {
+      hours[key] = asal.map(slot => ({ ...slot }));
+    }
+  });
+
+  app.innerHTML = `
+    <h2>🕒 Waktu Operasi</h2>
+    <p>Jadual ini mengikut waktu operasi Grab.</p>
+    <p>Setiap hari boleh mempunyai dua slot operasi.</p>
+
+    <div id="senaraiWaktu"></div>
+
+    <hr>
+
+    <h3>🚫 Special Close</h3>
+    <p>Gunakan apabila kedai bercuti atau berlaku kecemasan.</p>
+
+    <label style="display:flex;align-items:center;gap:10px;padding:12px;background:#f2f2f2;border-radius:10px;">
+      <input id="specialClose" type="checkbox" style="width:22px;height:22px;">
+      <strong>AKTIFKAN SPECIAL CLOSE</strong>
+    </label>
+
+    <p id="specialStatus"></p>
+
+    <label for="specialMessage">Mesej kepada pelanggan (pilihan)</label>
+    <textarea id="specialMessage"
+      placeholder="Contoh: Kedai bercuti. Kami akan beroperasi semula seperti biasa."
+      rows="3"
+      style="width:100%;padding:12px;margin-top:8px;border-radius:8px;"></textarea>
+
+    <button id="simpanWaktu" style="width:100%;padding:14px;margin-top:18px;">
+      💾 Simpan Tetapan
+    </button>
+
+    <p id="statusSimpan"></p>
+    <button id="kembali">⬅ Kembali</button>
+  `;
+
+  const senarai = document.getElementById("senaraiWaktu");
+
+  namaHari.forEach(([key, nama]) => {
+    const kad = document.createElement("div");
+    kad.className = "menu";
+    kad.style.cssText = "padding:12px;margin-bottom:10px;";
+
+    const tajuk = document.createElement("strong");
+    tajuk.textContent = nama;
+    kad.appendChild(tajuk);
+
+    for (let i = 0; i < 2; i++) {
+      const slot = hours[key][i] || { open: "", close: "" };
+
+      const label = document.createElement("p");
+      label.textContent = "Slot " + (i + 1);
+      label.style.margin = "10px 0 5px";
+
+      const baris = document.createElement("div");
+      baris.style.cssText =
+        "display:flex;align-items:center;gap:8px;";
+
+      const buka = document.createElement("input");
+      buka.type = "time";
+      buka.value = slot.open || "";
+      buka.id = `buka_${key}_${i}`;
+      buka.style.cssText = "width:45%;padding:10px;";
+
+      const hingga = document.createElement("span");
+      hingga.textContent = "hingga";
+
+      const tutup = document.createElement("input");
+      tutup.type = "time";
+      tutup.value = slot.close || "";
+      tutup.id = `tutup_${key}_${i}`;
+      tutup.style.cssText = "width:45%;padding:10px;";
+
+      baris.append(buka, hingga, tutup);
+      kad.append(label, baris);
+    }
+
+    senarai.appendChild(kad);
+  });
+
+  const special = document.getElementById("specialClose");
+  const message = document.getElementById("specialMessage");
+
+  special.checked = Boolean(data.special_close);
+  message.value = data.special_close_message || "";
+
+  kemasSpecialStatus();
+  special.onchange = kemasSpecialStatus;
+
+  function kemasSpecialStatus() {
+    document.getElementById("specialStatus").textContent =
+      special.checked
+        ? "⚠️ Special Close AKTIF. ORDER akan ditutup."
+        : "✓ Special Close tidak aktif. ORDER ikut jadual automatik.";
+  }
+
+  document.getElementById("simpanWaktu").onclick = async () => {
+    const butang = document.getElementById("simpanWaktu");
+    const status = document.getElementById("statusSimpan");
+    const waktuBaru = {};
+
+    for (const [key, nama] of namaHari) {
+      const slotHari = [];
+
+      for (let i = 0; i < 2; i++) {
+        const buka = document.getElementById(`buka_${key}_${i}`).value;
+        const tutup = document.getElementById(`tutup_${key}_${i}`).value;
+
+        if (!buka && !tutup) continue;
+
+        if (!buka || !tutup || buka === tutup) {
+          alert("Sila semak Slot " + (i + 1) + " bagi " + nama + ".");
+          return;
+        }
+
+        slotHari.push({
+          open: buka,
+          close: tutup
+        });
+      }
+
+      if (!slotHari.length) {
+        alert("Sila masukkan sekurang-kurangnya satu slot untuk " + nama + ".");
+        return;
+      }
+
+      waktuBaru[key] = slotHari;
+    }
+
+    butang.disabled = true;
+    butang.textContent = "Sedang menyimpan...";
+    status.textContent = "";
+
+    const { error } = await db
+      .from("store_settings")
+      .update({
+        operating_hours: waktuBaru,
+        special_close: special.checked,
+        special_close_message: message.value.trim() || null,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", 1);
+
+    if (error) {
+      status.textContent = "Gagal menyimpan: " + error.message;
+    } else {
+      status.textContent = "✓ Tetapan berjaya disimpan.";
+    }
+
+    butang.disabled = false;
+    butang.textContent = "💾 Simpan Tetapan";
+  };
+
+  document.getElementById("kembali").onclick = dashboard;
 }
 
 // LOGIN
@@ -147,6 +398,11 @@ function dashboard() {
       <p>Kawal menu, add-on dan pilihan pelanggan.</p>
     </div>
 
+    <div class="menu" data-page="Waktu Operasi">
+      <h3>🕒 Waktu Operasi & Special Close</h3>
+      <p>Tetapkan jadual automatik dan tutup kedai secara manual.</p>
+    </div>
+
     <div class="menu" data-page="Laporan">
       <h3>📊 Laporan</h3>
       <p>Semak laporan jualan.</p>
@@ -155,13 +411,11 @@ function dashboard() {
     <button id="logout">Log Keluar</button>
   `;
 
-  // PAUTAN KLIK KAD SECARA TERUS
   const semuaKad = app.querySelectorAll(".menu[data-page]");
 
   semuaKad.forEach(kad => {
     kad.addEventListener("click", function() {
-      const halaman = this.dataset.page;
-      bukaHalaman(halaman);
+      bukaHalaman(this.dataset.page);
     });
   });
 
@@ -798,6 +1052,11 @@ function bukaHalaman(nama) {
 
   if (nama === "Menu ON/OFF") {
     menuControlPage();
+    return;
+  }
+
+  if (nama === "Waktu Operasi") {
+    waktuOperasiPage();
     return;
   }
 
