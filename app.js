@@ -12,7 +12,7 @@ let notificationStarted = false;
 let sedangSemak = false;
 
 // LINK GOOGLE REVIEW - TELEFON KHALIS
-const GOOGLE_REVIEW_LINK = "https://www.google.com/search?sca_esv=63e18edc07cc1565&sxsrf=AKL5yDjMFT7ufLGjDecazFAGEKjs5ZisSg:1797784025439&q=acik+iz+char+kuetiau+banjir+%40+doc+mosso+char+banjir+kuala+lumper+reviews&uds=AE2AFgYyt9Chc9J6Ii-PsnLBTkJBuUelCBbhoZlwOit50QfHuXTXfZKwBOOUqB0FL3ZIZwrRoi7jdciOEKR0P4i2gLysD-9WkuivkKkZ9MbJUPw1V8c2bnx-IctIUTEmlz_WJUY4Ogc5652fxQ2vr-GjhpqWTketeshtkJrcjQhQefEcO_q7QwSZqRjSGhkkdMpzsjJSm7AcOBW6HRe3kErX9IaAaQTnH43JbE4QWeepRxTl943AG5JUD40MxcsputjARxtKBTPTtI2NlNS-AnTCoKYN65BMPVUSOAkJGBVXYuCTqHUZSTT9JbcpxEceByyneOoA9UiWCrLjvcaZ5gTFVdrQVI0c0STQqzitUeFrVDSdSYrmvCMQ7lmNGvUtVZ-JywMHTsWpwBEFL-r_sMmZFfRYAN-kbKBKxznxocd6q7TVWv-aqPqBOmKR4_f4r4Kh-rHzbF24qjAn_xgilvSdwAQgCvdATLKspO54GEVNtxdtmdsq15oZFPljWgH0jKmoUV5w9kYY-y5lFAQOiCSXr4VzMQEodDsLbGvlpgcpJShQt-98sEcq5EpYDt91mWltt-GsdpaQ&sa=X&ved=2ahUKEwiqgOCxs-KYAxVjVmwGHbXOJMEQk8gLegQIHBAB&ictx=1&biw=360&bih=672&dpr=2#ebo=2";
+const GOOGLE_REVIEW_LINK = "https://www.google.com/search?sca_esv=63e18edc07cc1565&sxsrf=AKL5yDjMFT7ufLGjDecazFAGEKjs5ZisSg:1797784025439&q=acik+iz+char+kuetiau+banjir+%40+doc+mosso+char+banjir+kuala+lumper+reviews&uds=AE2AFgYyt9Chq9J6Ii-PsnLBTkJBuUelCBbhoZlwOit50QfHuXTXfZKwBOOUqB0FL3ZIZwrRoi7jdciOEKR0P4i2gLysD-9WkuivkKkZ9MbJUPw1V8c2bnx-IctIUTEmlz_WJUY4Ogc5652fxQ2vr-GjhpqWTketeshtkJrcjQhQefEcO_q7QwSZqRjSGhkkdMpzsjJSm7AcOBW6HRe3kErX9IaAaQTnH43JbE4QWeepRxTl943AG5JUD40MxcsputjARxtKBTPTtI2NlNS-AnTCoKYN65BMPVUSOAkJGBVXYuCTqHUZSTT9JbcpxEceByyneOoA9UiWCrLjvcaZ5gTFVdrQVI0c0STQqzitUeFrVDSdSYrmvCMQ7lmNGvUtVZ-JywMHTsWpwBEFL-r_sMmZFfRYAN-kbKBKxznxocd6q7TVWv-aqPqBOmKR4_f4r4Kh-rHzbF24qjAn_xgilvSdwAQgCvdATLKspO54GEVNtxdtmdsq15oZFPljWgH0jKmoUV5w9kYY-y5lFAQOiCSXr4VzMQEodDsLbGvlpgcpJShQt-98sEcq5EpYDt91mWltt-GsdpaQ&sa=X&ved=2ahUKEwiqgOCxs-KYAxVjVmwGHbXOJMEQk8gLegQIHBAB&ictx=1&biw=360&bih=672&dpr=2#ebo=2";
 
 // JADUAL OPERASI IKUT GRAB
 const jadualAsal = {
@@ -837,7 +837,9 @@ async function jualanPage() {
     pilihan.value = rekod.payment_method || "";
 
     const simpan = document.createElement("button");
-    simpan.textContent = "Simpan Bayaran";
+    simpan.textContent = rekod.payment_method
+      ? "Kemaskini Bayaran"
+      : "Simpan Bayaran";
     simpan.style.cssText = "width:100%;padding:12px;margin-top:4px;";
     const status = document.createElement("p");
 
@@ -854,7 +856,9 @@ async function jualanPage() {
       if (updateError) {
         status.textContent = "Gagal menyimpan: " + updateError.message;
         simpan.disabled = false;
-        simpan.textContent = "Simpan Bayaran";
+        simpan.textContent = rekod.payment_method
+          ? "Kemaskini Bayaran"
+          : "Simpan Bayaran";
         return;
       }
       rekod.payment_method = kaedah;
@@ -1611,4 +1615,4 @@ async function mula() {
   else loginPage();
 }
 
-mula(); 
+mula();
