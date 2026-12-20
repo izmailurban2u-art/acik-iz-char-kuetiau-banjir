@@ -71,6 +71,23 @@ function nomborWhatsApp(fon) {
   return nombor;
 }
 
+function formatTarikh(value) {
+  if (!value) return "-";
+
+  const tarikh = new Date(value);
+
+  if (isNaN(tarikh.getTime())) return "-";
+
+  return tarikh.toLocaleString("ms-MY", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true
+  });
+}
+
 // LOGIN
 
 function loginPage() {
@@ -123,7 +140,7 @@ function dashboard() {
 
     <div class="menu" data-page="Jualan">
       <h3>💰 Jualan</h3>
-      <p>Rekod jualan harian dan platform.</p>
+      <p>Rekod jualan dan kaedah bayaran.</p>
     </div>
 
     <div class="menu" data-page="Belanja Niaga">
@@ -143,7 +160,7 @@ function dashboard() {
 
     <div class="menu" data-page="Laporan">
       <h3>📊 Laporan</h3>
-      <p>Semak jualan dan untung rugi.</p>
+      <p>Semak laporan jualan.</p>
     </div>
 
     <button id="logout">Log Keluar</button>
@@ -496,8 +513,6 @@ async function tandakanReady(order, butang) {
     "https://wa.me/" + nombor +
     "?text=" + encodeURIComponent(mesej);
 
-  // Buka WhatsApp terus dalam tab yang sama.
-  // Status READY dikemas kini dahulu sebelum keluar ke WhatsApp.
   const { error } = await db
     .from("orders")
     .update({ status: "READY" })
@@ -516,11 +531,149 @@ async function tandakanReady(order, butang) {
   window.location.assign(url);
 }
 
+// PAPARAN JUALAN
+
+async function jualanPage() {
+  app.innerHTML = `
+    <h2>💰 Jualan</h2>
+    <p>Sedang mengambil rekod jualan...</p>
+    <button id="kembali">⬅ Kembali</button>
+  `;
+
+  document.getElementById("kembali").onclick = dashboard;
+
+  const { data, error } = await db
+    .from("sales")
+    .select(`
+      id,
+      order_id,
+      sale_at,
+      payment_method,
+      created_at,
+      orders (
+        customer_name,
+        order_no,
+        total_amount
+      )
+    `)
+    .order("sale_at", { ascending: false });
+
+  if (error) {
+    app.innerHTML = `
+      <h2>💰 Jualan</h2>
+      <p>Gagal mengambil rekod jualan: ${error.message}</p>
+      <button id="kembali">⬅ Kembali</button>
+    `;
+    document.getElementById("kembali").onclick = dashboard;
+    return;
+  }
+
+  app.innerHTML = `
+    <h2>💰 Jualan (${data.length})</h2>
+    <div id="senaraiJualan"></div>
+    <button id="kembali">⬅ Kembali</button>
+  `;
+
+  document.getElementById("kembali").onclick = dashboard;
+
+  const senarai = document.getElementById("senaraiJualan");
+
+  if (!data.length) {
+    senarai.textContent = "Belum ada rekod jualan.";
+    return;
+  }
+
+  data.forEach(rekod => {
+    const order = rekod.orders || {};
+
+    const kad = document.createElement("div");
+    kad.className = "menu";
+    kad.style.cssText = "padding:14px;margin-bottom:12px;";
+
+    const tajuk = document.createElement("h3");
+    tajuk.textContent =
+      nomborPesanan(order) + " - " +
+      (order.customer_name || "Pelanggan");
+
+    const butiran = document.createElement("p");
+    butiran.style.whiteSpace = "pre-wrap";
+    butiran.textContent =
+      "Tarikh jualan: " + formatTarikh(rekod.sale_at) +
+      "\nJumlah: RM" + duit(order.total_amount);
+
+    const label = document.createElement("p");
+    label.textContent = "Kaedah bayaran:";
+
+    const pilihan = document.createElement("select");
+    pilihan.style.cssText =
+      "width:100%;padding:12px;margin-bottom:10px;";
+
+    const kosong = document.createElement("option");
+    kosong.value = "";
+    kosong.textContent = "Belum pilih bayaran";
+    pilihan.appendChild(kosong);
+
+    ["Tunai", "Transfer"].forEach(kaedah => {
+      const option = document.createElement("option");
+      option.value = kaedah;
+      option.textContent = kaedah;
+      pilihan.appendChild(option);
+    });
+
+    pilihan.value = rekod.payment_method || "";
+
+    const simpan = document.createElement("button");
+    simpan.textContent = "Simpan Bayaran";
+    simpan.style.cssText =
+      "width:100%;padding:12px;margin-top:4px;";
+
+    const status = document.createElement("p");
+
+    simpan.onclick = async () => {
+      const kaedah = pilihan.value;
+
+      if (!kaedah) {
+        alert("Pilih Tunai atau Transfer dahulu.");
+        return;
+      }
+
+      simpan.disabled = true;
+      simpan.textContent = "Menyimpan...";
+
+      const { error: updateError } = await db
+        .from("sales")
+        .update({ payment_method: kaedah })
+        .eq("id", rekod.id);
+
+      if (updateError) {
+        status.textContent =
+          "Gagal menyimpan: " + updateError.message;
+        simpan.disabled = false;
+        simpan.textContent = "Simpan Bayaran";
+        return;
+      }
+
+      rekod.payment_method = kaedah;
+      status.textContent = "✓ Bayaran " + kaedah + " disimpan.";
+      simpan.disabled = false;
+      simpan.textContent = "Kemaskini Bayaran";
+    };
+
+    kad.append(tajuk, butiran, label, pilihan, simpan, status);
+    senarai.appendChild(kad);
+  });
+}
+
 // MODUL KEDAI
 
 function bukaHalaman(nama) {
   if (nama === "Pesanan Masuk") {
     pesananMasuk();
+    return;
+  }
+
+  if (nama === "Jualan") {
+    jualanPage();
     return;
   }
 
