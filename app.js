@@ -518,6 +518,10 @@ function hentikanNotifikasi() {
   notificationStarted = false;
   knownOrderIds.clear();
 }
+
+// HALAMAN JUALAN
+
+async function jualanPage() {
   const {data,error} = await db.from("sales").select(`
     id,order_id,sale_at,payment_method,created_at,
     orders (customer_name,order_no,total_amount)
@@ -538,6 +542,7 @@ function hentikanNotifikasi() {
     <div id="senaraiJualan"></div>
     <button id="kembali">⬅ Kembali</button>
   `;
+
   document.getElementById("kembali").onclick = dashboard;
   const senarai = document.getElementById("senaraiJualan");
 
@@ -551,19 +556,73 @@ function hentikanNotifikasi() {
     const kad = document.createElement("div");
     kad.className = "menu";
     kad.style.cssText = "padding:14px;margin-bottom:12px;";
+
     const tajuk = document.createElement("h3");
     tajuk.textContent = nomborPesanan(order) + " - " +
       (order.customer_name || "Pelanggan");
+
     const butiran = document.createElement("p");
     butiran.style.whiteSpace = "pre-wrap";
     butiran.textContent = "Tarikh jualan: " + formatTarikh(rekod.sale_at) +
       "\nJumlah: RM" + duit(order.total_amount);
+
     const label = document.createElement("p");
     label.textContent = "Kaedah bayaran:";
+
     const pilihan = document.createElement("select");
     pilihan.style.cssText = "width:100%;padding:12px;margin-bottom:10px;";
+
     const kosong = document.createElement("option");
     kosong.value = "";
+    kosong.textContent = "Belum pilih bayaran";
+    pilihan.appendChild(kosong);
+
+    ["Tunai","Transfer"].forEach(kaedah => {
+      const option = document.createElement("option");
+      option.value = kaedah;
+      option.textContent = kaedah;
+      pilihan.appendChild(option);
+    });
+
+    pilihan.value = rekod.payment_method || "";
+
+    const simpan = document.createElement("button");
+    simpan.textContent = "Simpan Bayaran";
+    simpan.style.cssText = "width:100%;padding:12px;margin-top:4px;";
+
+    const status = document.createElement("p");
+
+    simpan.onclick = async () => {
+      const kaedah = pilihan.value;
+
+      if (!kaedah) {
+        alert("Pilih Tunai atau Transfer dahulu.");
+        return;
+      }
+
+      simpan.disabled = true;
+      simpan.textContent = "Menyimpan...";
+
+      const {error:updateError} = await db.from("sales")
+        .update({payment_method:kaedah}).eq("id",rekod.id);
+
+      if (updateError) {
+        status.textContent = "Gagal menyimpan: " + updateError.message;
+        simpan.disabled = false;
+        simpan.textContent = "Simpan Bayaran";
+        return;
+      }
+
+      rekod.payment_method = kaedah;
+      status.textContent = "✓ Bayaran " + kaedah + " disimpan.";
+      simpan.disabled = false;
+      simpan.textContent = "Kemaskini Bayaran";
+    };
+
+    kad.append(tajuk,butiran,label,pilihan,simpan,status);
+    senarai.appendChild(kad);
+  });
+}
     
 // AUDIO
 
