@@ -483,22 +483,32 @@ async function jualanPage(){
       }
       simpan.disabled=true;
       simpan.textContent="Menyimpan...";
-      const {error:updateError}=await db.from("sales")
-        .update({payment_method:kaedah})
-        .eq("id",rekod.id)
-        .is("payment_method",null);
-      if(updateError){
-        status.textContent="Gagal menyimpan: "+updateError.message;
-        simpan.disabled=false;
-        simpan.textContent="Simpan Bayaran";
-        return;
+      try{
+        const {data:updateData,error:updateError}=await db.from("sales")
+          .update({payment_method:kaedah})
+          .eq("id",rekod.id)
+          .is("payment_method",null)
+          .select("id")
+          .maybeSingle();
+        if(updateError)throw new Error(updateError.message);
+        if(!updateData){
+          status.textContent="Bayaran belum disimpan. Rekod mungkin telah dikemas kini di tempat lain. Muat semula halaman.";
+          return;
+        }
+        status.textContent="✓ Bayaran "+kaedah+" disimpan.";
+        kad.remove();
+        const baki=senarai.querySelectorAll(".menu").length;
+        const tajukJualan=app.querySelector("h2");
+        if(tajukJualan)tajukJualan.textContent="💰 Jualan ("+baki+")";
+        if(!baki)senarai.textContent="Tiada jualan selesai yang belum dibayar.";
+      }catch(error){
+        status.textContent="Gagal menyimpan: "+(error?.message||String(error));
+      }finally{
+        if(kad.isConnected){
+          simpan.disabled=false;
+          simpan.textContent="Simpan Bayaran";
+        }
       }
-      status.textContent="✓ Bayaran "+kaedah+" disimpan.";
-      kad.remove();
-      const baki=senarai.querySelectorAll(".menu").length;
-      const tajukJualan=app.querySelector("h2");
-      if(tajukJualan)tajukJualan.textContent="💰 Jualan ("+baki+")";
-      if(!baki)senarai.textContent="Tiada jualan selesai yang belum dibayar.";
     };
     kad.append(tajuk,butiran,label,pilihan,simpan,status);
     senarai.appendChild(kad);
@@ -572,9 +582,11 @@ async function laporanPage(){
       tajukTempoh=new Date(y,m-1,1).toLocaleDateString("ms-MY",{month:"long",year:"numeric"});
     }else if(jenis.value==="harian"){
       mula=nilai+"T00:00:00+08:00";
-      const tarikhEsok=new Date(nilai+"T00:00:00+08:00");
-      tarikhEsok.setDate(tarikhEsok.getDate()+1);
-      akhir=tarikhEsok.toISOString();
+      const [tahunDipilih,bulanDipilih,hariDipilih]=nilai.split("-").map(Number);
+      const tarikhEsok=new Date(Date.UTC(tahunDipilih,bulanDipilih-1,hariDipilih+1));
+      akhir=tarikhEsok.getUTCFullYear()+"-"+
+        String(tarikhEsok.getUTCMonth()+1).padStart(2,"0")+"-"+
+        String(tarikhEsok.getUTCDate()).padStart(2,"0")+"T00:00:00+08:00";
       tajukTempoh=new Date(nilai+"T00:00:00+08:00").toLocaleDateString("ms-MY",{day:"2-digit",month:"long",year:"numeric"});
     }else{
       const y=Number(nilai);
