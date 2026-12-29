@@ -306,7 +306,7 @@ async function semakPesananBaharu(){
 }
 async function paparAmaranPesanan(order){
   const nama=order.customer_name||"Pelanggan",no=nomborPesanan(order),jumlah=duit(order.total_amount);
-  paparToast("📥 PESANAN BAHARU!\n"+no+"\n"+nama+" - RM"+jumlah);bunyiNotifikasi();
+  paparToast((order.is_preorder?"🗓️ PRA-TEMPAHAN BAHARU!":"📥 PESANAN BAHARU!")+"\n"+no+"\n"+nama+" - RM"+jumlah+(order.is_preorder?"\nPickup: "+formatTarikh(order.pickup_at):""));bunyiNotifikasi();
   if("vibrate" in navigator)navigator.vibrate([300,100,300]);
   if("Notification" in window&&Notification.permission==="granted"){
     try{
@@ -379,7 +379,7 @@ async function kemasKiniStatusOrder(order,statusBaru,butang){
 // PAPARAN PESANAN
 async function pesananMasuk(){
   app.innerHTML=`<h2>📥 Pesanan Masuk</h2><p>Sedang mengambil pesanan...</p><button id="kembali">⬅ Kembali</button>`;
-  const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false});
+  const {data,error}=await db.from("orders").select("*,is_preorder,pickup_at").order("created_at",{ascending:false});
   if(error){
     app.innerHTML=`<h2>📥 Pesanan Masuk</h2><p>Gagal mengambil pesanan: ${error.message}</p><button id="kembali">⬅ Kembali</button>`;
     document.getElementById("kembali").onclick=dashboard;
@@ -404,7 +404,7 @@ async function pesananMasuk(){
     butiran.textContent=
       "Tarikh: "+formatTarikh(order.created_at)+
       "\nTelefon: "+(order.customer_phone||"-")+
-      "\nJenis: "+(order.order_type||"-")+
+      "\nJenis: "+(order.is_preorder?"🗓️ PRA-TEMPAHAN (Pickup)":"Pesanan biasa ("+(order.order_type||"-")+")")+(order.is_preorder?"\nMasa pickup: "+formatTarikh(order.pickup_at):"")+
       "\nAlamat: "+(order.delivery_address||"-")+
       "\nPesanan:\n"+formatPesanan(order.order_items)+
       "\nJumlah: RM"+duit(order.total_amount)+
