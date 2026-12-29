@@ -328,6 +328,23 @@ function statusOrder(order){
 function jenisDelivery(order){
   return String(order.order_type||"").toLowerCase().includes("delivery");
 }
+function praTempahanBolehMula(order,tetapan){
+  if(!order.is_preorder||!order.pickup_at)return true;
+  const pickupDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kuala_Lumpur",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(order.pickup_at));
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kuala_Lumpur",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  if(pickupDate!==today)return false;
+  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kuala_Lumpur",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
+  const values=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  const nowMinutes=Number(values.hour)*60+Number(values.minute);
+  const day=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Kuala_Lumpur",weekday:"long"}).format(new Date()).toLowerCase();
+  const slots=tetapan?.operating_hours?.[day]||[];
+  const opens=Array.isArray(slots)?slots.map(s=>{
+    if(!s.open)return null;
+    const p=String(s.open).split(":").map(Number);
+    return p.length>=2?p[0]*60+p[1]:null;
+  }).filter(v=>v!==null):[];
+  return opens.length>0&&nowMinutes>=Math.min(...opens);
+}
 function tindakanSeterusnya(order){
   const status=statusOrder(order);
   if(status==="BARU"||status==="PENDING"||status==="NEW"||status===""){
@@ -385,6 +402,7 @@ async function pesananMasuk(){
     document.getElementById("kembali").onclick=dashboard;
     return;
   }
+  const {data:tetapanWaktu}=await db.from("store_settings").select("operating_hours").eq("id",1).maybeSingle();
   const aktif=(data||[]).filter(order=>statusOrder(order)!=="SELESAI");
   app.innerHTML=`<h2>📥 Pesanan Masuk (${aktif.length})</h2><div id="senaraiPesanan"></div><button id="kembali">⬅ Kembali</button>`;
   document.getElementById("kembali").onclick=dashboard;
@@ -411,11 +429,14 @@ async function pesananMasuk(){
       "\nNota: "+(order.notes||"-")+
       "\nStatus: "+statusOrder(order);
     const tindakan=tindakanSeterusnya(order);
+    const bolehMula=!order.is_preorder||praTempahanBolehMula(order,tetapanWaktu);
     item.append(tajuk,butiran);
     if(tindakan){
       const butang=document.createElement("button");
-      butang.textContent=tindakan.label;
+      butang.textContent=order.is_preorder&&!bolehMula?"⏳ Tunggu waktu operasi":tindakan.label;
       butang.style.cssText="width:100%;padding:12px;margin-top:8px;";
+      butang.disabled=order.is_preorder&&!bolehMula;
+      if(butang.disabled)butang.style.opacity="0.65";
       butang.onclick=()=>kemasKiniStatusOrder(order,tindakan.next,butang);
       item.appendChild(butang);
     }
