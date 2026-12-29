@@ -205,11 +205,15 @@ function paparTetapanWaktu(data){
       waktuBaru[key]=slotHari;
     }
     butang.disabled=true;butang.textContent="Sedang menyimpan...";status.textContent="";
-    const {error}=await db.from("store_settings").update({
+    const {data:disimpan,error}=await db.from("store_settings").update({
       operating_hours:waktuBaru,special_close:special.checked,
-      special_close_message:message.value.trim()||null,updated_at:new Date().toISOString()
-    }).eq("id",1);
-    status.textContent=error?"Gagal menyimpan: "+error.message:"✓ Tetapan berjaya disimpan.";
+      special_close_message:message.value.trim()||null,
+      updated_at:new Date().toISOString()
+    }).eq("id",1).select("id");
+    const gagal=error?error.message
+      :(!disimpan?.length?"Tiada rekod dikemas kini. Semak akaun login.":"");
+    status.textContent=gagal?"Gagal menyimpan: "+gagal
+      :"✓ Tetapan berjaya disimpan.";
     butang.disabled=false;butang.textContent="💾 Simpan Tetapan";
   };
   document.getElementById("kembali").onclick=dashboard;
@@ -290,7 +294,7 @@ function paparToast(teks){
 // NOTIFIKASI
 async function mulaNotifikasi(){
   if(notificationStarted)return;
-  if("serviceWorker" in navigator){try{swRegistration=await navigator.serviceWorker.register("./sw.js");}catch(error){console.log("Service worker:",error.message);}}
+  if("serviceWorker" in navigator){try{swRegistration=await navigator.serviceWorker.register("./sw.js?v=32");}catch(error){console.log("Service worker:",error.message);}}
   const {data,error}=await db.from("orders").select("id").order("created_at",{ascending:false}).limit(100);
   if(error){console.log("Gagal memulakan notifikasi:",error.message);return;}
   knownOrderIds=new Set((data||[]).map(o=>o.id));notificationStarted=true;notificationTimer=setInterval(semakPesananBaharu,15000);
@@ -789,11 +793,12 @@ function paparKawalanMenu(data){
         butang.disabled=true;
         butang.textContent="...";
         const statusBaru=!item.is_available;
-        const {error:updateError}=await db.from("menu_controls")
+        const {data:disimpan,error:updateError}=await db.from("menu_controls")
           .update({is_available:statusBaru,updated_at:new Date().toISOString()})
-          .eq("id",item.id);
-        if(updateError){
-          alert("Gagal mengubah status: "+updateError.message);
+          .eq("id",item.id).select("id");
+        if(updateError||!disimpan?.length){
+          alert("Gagal mengubah status: "+
+            (updateError?.message||"Tiada rekod dikemas kini. Semak akaun login."));
           butang.disabled=false;
           butang.textContent=item.is_available?"ON":"OFF";
           return;
