@@ -343,7 +343,7 @@ function praTempahanBolehMula(order,tetapan){
     const p=String(s.open).split(":").map(Number);
     return p.length>=2?p[0]*60+p[1]:null;
   }).filter(v=>v!==null):[];
-  return opens.length>0&&nowMinutes>=Math.min(...opens);
+  return opens.length>0&&nowMinutes>=Math.max(19*60+30,Math.min(...opens));
 }
 function tindakanSeterusnya(order){
   const status=statusOrder(order);
