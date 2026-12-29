@@ -1,0 +1,69 @@
+// KAWALAN MENU ON/OFF
+async function menuControlPage(){
+  app.innerHTML=`<h2>🍜 Kawalan Menu</h2><p>Sedang mengambil senarai menu...</p><button id="kembali">⬅ Kembali</button>`;
+  document.getElementById("kembali").onclick=dashboard;
+  const {data,error}=await db.from("menu_controls").select("*").order("group_name",{ascending:true}).order("item_name",{ascending:true});
+  if(error){
+    app.innerHTML=`<h2>🍜 Kawalan Menu</h2><p>Gagal mengambil senarai: ${error.message}</p><button id="kembali">⬅ Kembali</button>`;
+    document.getElementById("kembali").onclick=dashboard;
+    return;
+  }
+  paparKawalanMenu(data||[]);
+}
+function paparKawalanMenu(data){
+  app.innerHTML=`<h2>🍜 Kawalan Menu</h2><p>ON = tersedia. OFF = tidak boleh dipilih dalam ORDER.</p><div id="senaraiKawalanMenu"></div><button id="kembali">⬅ Kembali</button>`;
+  document.getElementById("kembali").onclick=dashboard;
+  const senarai=document.getElementById("senaraiKawalanMenu");
+  if(!data.length){senarai.textContent="Tiada item menu dijumpai.";return;}
+  const kumpulan={};
+  data.forEach(item=>{
+    const namaKumpulan=item.group_name||"Lain-lain";
+    if(!kumpulan[namaKumpulan])kumpulan[namaKumpulan]=[];
+    kumpulan[namaKumpulan].push(item);
+  });
+  Object.keys(kumpulan).forEach(namaKumpulan=>{
+    const bahagian=document.createElement("section");
+    bahagian.style.cssText="margin-bottom:22px;";
+    const tajuk=document.createElement("h3");
+    tajuk.textContent=namaKumpulan;
+    bahagian.appendChild(tajuk);
+    kumpulan[namaKumpulan].forEach(item=>{
+      const kad=document.createElement("div");
+      kad.className="menu";
+      kad.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;margin-bottom:8px;";
+      const info=document.createElement("div");
+      const nama=document.createElement("strong");
+      nama.textContent=item.item_name;
+      const jenis=document.createElement("p");
+      jenis.style.cssText="margin:5px 0 0;font-size:13px;";
+      jenis.textContent=item.item_type==="menu"?"Menu utama":item.item_type==="addon"?"Pilihan tambahan":"Pilihan wajib";
+      info.append(nama,jenis);
+      const butang=document.createElement("button");
+      butang.textContent=item.is_available?"ON":"OFF";
+      butang.style.cssText="min-width:70px;padding:10px;color:white;";
+      butang.style.background=item.is_available?"#16803c":"#b42318";
+      butang.onclick=async e=>{
+        e.stopPropagation();
+        butang.disabled=true;
+        butang.textContent="...";
+        const statusBaru=!item.is_available;
+        const {error:updateError}=await db.from("menu_controls")
+          .update({is_available:statusBaru,updated_at:new Date().toISOString()})
+          .eq("id",item.id);
+        if(updateError){
+          alert("Gagal mengubah status: "+updateError.message);
+          butang.disabled=false;
+          butang.textContent=item.is_available?"ON":"OFF";
+          return;
+        }
+        item.is_available=statusBaru;
+        butang.textContent=statusBaru?"ON":"OFF";
+        butang.style.background=statusBaru?"#16803c":"#b42318";
+        butang.disabled=false;
+      };
+      kad.append(info,butang);
+      bahagian.appendChild(kad);
+    });
+    senarai.appendChild(bahagian);
+  });
+}
