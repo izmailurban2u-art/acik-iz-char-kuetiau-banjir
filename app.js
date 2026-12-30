@@ -792,7 +792,6 @@ async function promoCodePage(){
       <button id="batalEditFoc" style="width:100%;padding:12px;display:none;">Batal Kemaskini FOC</button><p id="focStatus"></p>
     </div>
     <h3>📋 Senarai Kod Promosi</h3><div id="senaraiPromo"></div><button id="kembaliBawah">⬅ Kembali</button>`;
-  document.getElementById("kembali").onclick=dashboard;
   document.getElementById("kembaliBawah").onclick=dashboard;
   const menuContainer=document.getElementById("promoMenuList");
   const rewardSelect=document.getElementById("focRewardItem");
