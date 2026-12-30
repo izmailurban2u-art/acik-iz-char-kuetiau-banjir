@@ -815,7 +815,7 @@ function paparKawalanMenu(data){
 }
 
 // MODUL KOD DISKAUN
-async async function promoCodePage(){
+async function promoCodePage(){
   app.innerHTML=`<h2>🎟️ Kod Promosi</h2><p>Sedang mengambil senarai menu dan promosi...</p><button id="kembali">⬅ Kembali</button>`;
   document.getElementById("kembali").onclick=dashboard;
   const [menuResult,promoResult,redemptionResult]=await Promise.all([
