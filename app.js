@@ -248,13 +248,6 @@ const namaHari = [
 
 
 
-function kemasStatusNoti(){
-  const status=document.getElementById("statusNoti");if(!status)return;
-  if(!("Notification" in window))status.textContent="Browser tidak menyokong notifikasi.";
-  else if(Notification.permission==="granted")status.textContent="Notifikasi telefon telah dibenarkan.";
-  else status.textContent="Notifikasi belum diaktifkan.";
-}
-
 // STATUS ORDER
 
 
