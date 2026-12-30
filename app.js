@@ -3,8 +3,6 @@ const SUPABASE_KEY = "sb_publishable_K_LZcqWwQgu_KwSig6k62A_MlGThdBM";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const app = document.getElementById("app");
 
-let notificationTimer = null, knownOrderIds = new Set(), audioContext = null;
-let swRegistration = null, notificationStarted = false, sedangSemak = false;
 
 const GOOGLE_REVIEW_LINK = "https://www.google.com/search?sca_esv=f1372467171267ae&hl=en-MY&sxsrf=AKL5yDjx9Pnu-eLnAvHAyKwbpjC8nOjc4A:1797775090832&q=acik+iz+char+kuetiau+banjir+%40+doc+mosso+char+banjir+kuala+ lumpur+reviews&uds=AE2AFgYyt9Ch9J6Ii-PsnLBTkJBuUelCBbhoZlwOit50QfHuXTXfZKwBOOUqB0FL3ZIZwrRoi7jdciOEKR0P4i2gLysD-9WkuivkKkZ9MbJUPw1V8c2bnx-IctIUTEmlz_WJUY4Ogc5652fxQ2vr-GjhpqWTketeshtkJrcjQhQefEcO_q7QwSZqRjSGhkkdMpzsjJSm7AcOBW6HRe3kErX9IaAaQTnH43JbE4QWeepRxTl943AG5JUD40MxcsputjARxtKBTPTtI2NlNS-AnTCoKYN65BMPVUSOAkJGBVXYuCTqHUZSTT9JbcpxEceByyneOoA9UiWCrLjvcaZ5gTFVdrQVI0c0STQqzitUeFrVDSdSYrmvCMQ7lmNGvUtVZ-JywMHTsWpwBEFL-r_sMmZFfRYAN-kbKBKxznxocd6q7TVWv-aqPqBOmKR4_f4r4Kh-rHzbF24qjAn_xgilvSdwAQgCvdATLKspO54GEVNtxdtmdsq15oZFPljWgH0jKmoUV5w9kYY-y5lFAQOiCSXr4VzMQEodDsLbGvlpgcpJShQt-98sEcq5EpYDt91mWltt-GsdpaQ&si=AE1YtOqiKPb2pdLXAi8quZ9vbH4aVq_aX8-3H9iFBLpRNK95c5WtYjpIJjjoyGs0E1syHBoowFYzhv92YVTt0K0B0yUQUY035MmCitazqO0WbByCZuhDwx_YmrACZcizmTZA8pXHkg_-4f4iXDjGzr1iSvblhPswxm6LqugEdPzjU2PX_kTCTqJuuX6mqlyXXjv-fRxk2rDXcJ0vVk2F5E-CDseKzprsxQ%3D%3D&sa=X&ved=2ahUKEwiK8rKNkuKYAxV-RmcHHeeGDLkQk8gLegQIGxAB&ictx=1&stq=1&cs=0&lei=8t4na4qxMv6MnesP542yyAs#ebo=2";
 
@@ -248,80 +246,13 @@ function dashboard(){
     <div class="menu" data-page="Laporan"><h3>📊 Laporan</h3><p>Semak laporan jualan.</p></div><button id="logout">Log Keluar</button>`;
   app.querySelectorAll(".menu[data-page]").forEach(kad=>kad.addEventListener("click",function(){bukaHalaman(this.dataset.page);}));
   document.getElementById("logout").onclick=async()=>{hentikanNotifikasi();await db.auth.signOut();loginPage();};
-  document.getElementById("aktifNoti").onclick=aktifkanNotifikasi;
-  document.getElementById("ujiSiren").onclick=async()=>{const berjaya=await sediakanAudio();if(berjaya)bunyiNotifikasi();else alert("Audio tidak dapat diaktifkan. Cuba tekan sekali lagi.");};
-  kemasStatusNoti();mulaNotifikasi();
+  pasangKawalanNotifikasi();
 }
 function kemasStatusNoti(){
   const status=document.getElementById("statusNoti");if(!status)return;
   if(!("Notification" in window))status.textContent="Browser tidak menyokong notifikasi.";
   else if(Notification.permission==="granted")status.textContent="Notifikasi telefon telah dibenarkan.";
   else status.textContent="Notifikasi belum diaktifkan.";
-}
-
-// AUDIO
-async function sediakanAudio(){
-  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return false;
-  try{if(!audioContext)audioContext=new Audio();if(audioContext.state==="suspended")await audioContext.resume();return audioContext.state==="running";}
-  catch(error){console.log("Audio:",error.message);return false;}
-}
-function bunyiNotifikasi(){
-  if(!audioContext||audioContext.state!=="running")return;const masa=audioContext.currentTime;
-  for(let i=0;i<2;i++){
-    const mula=masa+i*0.9,oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
-    oscillator.type="sawtooth";oscillator.connect(gain);gain.connect(audioContext.destination);
-    gain.gain.setValueAtTime(0,mula);gain.gain.linearRampToValueAtTime(0.12,mula+0.1);
-    gain.gain.setValueAtTime(0.12,mula+0.65);gain.gain.linearRampToValueAtTime(0,mula+0.8);
-    oscillator.frequency.setValueAtTime(650,mula);oscillator.frequency.linearRampToValueAtTime(1100,mula+0.4);
-    oscillator.frequency.linearRampToValueAtTime(650,mula+0.8);oscillator.start(mula);oscillator.stop(mula+0.8);
-  }
-}
-async function aktifkanNotifikasi(){
-  if(!("Notification" in window)){alert("Browser ini tidak menyokong notifikasi.");return;}
-  const permission=await Notification.requestPermission();if(permission!=="granted"){alert("Kebenaran notifikasi belum diberikan.");return;}
-  await sediakanAudio();const status=document.getElementById("statusNoti");if(status)status.textContent="Notifikasi berjaya diaktifkan.";
-  bunyiNotifikasi();await mulaNotifikasi();alert("Notifikasi Acik Iz berjaya diaktifkan.");
-}
-
-// TOAST
-function paparToast(teks){
-  let toast=document.getElementById("notiToast");
-  if(!toast){toast=document.createElement("div");toast.id="notiToast";toast.style.cssText="position:fixed;top:15px;left:5%;width:90%;padding:16px;background:#222;color:white;border-radius:12px;z-index:99999;box-sizing:border-box;box-shadow:0 3px 12px #888;white-space:pre-wrap;";document.body.appendChild(toast);}
-  toast.textContent=teks;toast.style.display="block";clearTimeout(toast.hideTimer);toast.hideTimer=setTimeout(()=>{toast.style.display="none";},6000);
-}
-
-// NOTIFIKASI
-async function mulaNotifikasi(){
-  if(notificationStarted)return;
-  if("serviceWorker" in navigator){try{swRegistration=await navigator.serviceWorker.register("./sw.js?v=32");}catch(error){console.log("Service worker:",error.message);}}
-  const {data,error}=await db.from("orders").select("id").order("created_at",{ascending:false}).limit(100);
-  if(error){console.log("Gagal memulakan notifikasi:",error.message);return;}
-  knownOrderIds=new Set((data||[]).map(o=>o.id));notificationStarted=true;notificationTimer=setInterval(semakPesananBaharu,15000);
-}
-async function semakPesananBaharu(){
-  if(sedangSemak)return;sedangSemak=true;
-  try{
-    const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false}).limit(100);
-    if(error){console.log("Semakan pesanan gagal:",error.message);return;}
-    const baharu=(data||[]).filter(order=>!knownOrderIds.has(order.id)).reverse();
-    for(const order of baharu){knownOrderIds.add(order.id);paparAmaranPesanan(order);}
-  }finally{sedangSemak=false;}
-}
-async function paparAmaranPesanan(order){
-  const nama=order.customer_name||"Pelanggan",no=nomborPesanan(order),jumlah=duit(order.total_amount);
-  paparToast((order.is_preorder?"🗓️ PRA-TEMPAHAN BAHARU!":"📥 PESANAN BAHARU!")+"\n"+no+"\n"+nama+" - RM"+jumlah+(order.is_preorder?"\nPickup: "+formatTarikh(order.pickup_at):""));bunyiNotifikasi();
-  if("vibrate" in navigator)navigator.vibrate([300,100,300]);
-  if("Notification" in window&&Notification.permission==="granted"){
-    try{
-      const pilihan={body:no+" | "+nama+" telah membuat pesanan RM"+jumlah,icon:"./icon.svg",tag:"order-"+order.id};
-      if(swRegistration)await swRegistration.showNotification("Pesanan Baharu - Acik Iz",pilihan);
-      else new Notification("Pesanan Baharu - Acik Iz",pilihan);
-    }catch(error){console.log("Notifikasi telefon:",error.message);}
-  }
-}
-function hentikanNotifikasi(){
-  if(notificationTimer){clearInterval(notificationTimer);notificationTimer=null;}
-  notificationStarted=false;knownOrderIds.clear();
 }
 
 // STATUS ORDER
