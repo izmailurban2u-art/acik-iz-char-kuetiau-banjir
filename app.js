@@ -851,7 +851,7 @@ async function promoCodePage(){
       <p>Ganjaran item percuma. Pelanggan mesti belanja sekurang-kurangnya RM50 sebelum diskaun.</p>
       <label>Kod FOC</label><input id="focCode" type="text" placeholder="Contoh: FREEITEM" style="width:100%;padding:12px;margin:7px 0 12px;text-transform:uppercase;">
       <label>Item ganjaran</label><select id="focRewardItem" style="width:100%;padding:12px;margin:7px 0 12px;"></select>
-      <label>Pilihan item (jika menu ada pilihan)</label><input id="focRewardChoice" type="text" placeholder="Contoh: Udang atau Ayam" style="width:100%;padding:12px;margin:7px 0 12px;">
+      <label>Pilihan item (jika menu ada pilihan)</label><input id="focRewardChoice" type="text" placeholder="Contoh: Kerang (ikut pilihan menu)" style="width:100%;padding:12px;margin:7px 0 12px;">
       <label>Kuantiti percuma</label><input id="focRewardQty" type="number" min="1" max="10" step="1" value="1" style="width:100%;padding:12px;margin:7px 0 12px;">
       <label>Minimum belanja</label><input type="text" value="RM50 (sebelum diskaun)" readonly style="width:100%;padding:12px;margin:7px 0 12px;background:#eee;">
       <label>Tarikh mula</label><input id="focStart" type="date" style="width:100%;padding:12px;margin:7px 0 12px;">
@@ -865,6 +865,7 @@ async function promoCodePage(){
   document.getElementById("kembaliBawah").onclick=dashboard;
   const menuContainer=document.getElementById("promoMenuList");
   const rewardSelect=document.getElementById("focRewardItem");
+  const rewardPlaceholder=document.createElement("option");rewardPlaceholder.value="";rewardPlaceholder.textContent="Pilih item ganjaran";rewardPlaceholder.disabled=true;rewardPlaceholder.selected=true;rewardSelect.appendChild(rewardPlaceholder);
   if(!menuList.length)menuContainer.textContent="Tiada menu utama ditemui.";
   menuList.forEach(item=>{
     const label=document.createElement("label");label.style.cssText="display:flex;gap:10px;align-items:center;padding:9px;border-bottom:1px solid #ddd;";
