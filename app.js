@@ -865,14 +865,42 @@ async function promoCodePage(){
   document.getElementById("kembaliBawah").onclick=dashboard;
   const menuContainer=document.getElementById("promoMenuList");
   const rewardSelect=document.getElementById("focRewardItem");
-  const rewardPlaceholder=document.createElement("option");rewardPlaceholder.value="";rewardPlaceholder.textContent="Pilih item ganjaran";rewardPlaceholder.disabled=true;rewardPlaceholder.selected=true;rewardSelect.appendChild(rewardPlaceholder);
-  if(!menuList.length)menuContainer.textContent="Tiada menu utama ditemui.";
-  menuList.forEach(item=>{
-    const label=document.createElement("label");label.style.cssText="display:flex;gap:10px;align-items:center;padding:9px;border-bottom:1px solid #ddd;";
-    const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.className="promoMenuCheck";checkbox.value=item.item_name;checkbox.style.cssText="width:20px;height:20px;";
-    const teks=document.createElement("span");teks.textContent=item.item_name;label.append(checkbox,teks);menuContainer.appendChild(label);
-    const option=document.createElement("option");option.value=item.item_name;option.textContent=item.item_name;rewardSelect.appendChild(option);
-  });
+  menuContainer.innerHTML="";
+  rewardSelect.innerHTML="";
+  menuContainer.style.cssText="display:block;color:#222;background:#fff;visibility:visible;opacity:1;";
+  rewardSelect.style.cssText="display:block;width:100%;min-height:46px;padding:12px;margin:7px 0 12px;color:#222;background:#fff;border:1px solid #777;visibility:visible;opacity:1;";
+  const rewardPlaceholder=document.createElement("option");
+  rewardPlaceholder.value="";
+  rewardPlaceholder.textContent=menuList.length?"— Pilih item ganjaran —":"Tiada menu tersedia";
+  rewardPlaceholder.disabled=true;
+  rewardPlaceholder.selected=true;
+  rewardSelect.appendChild(rewardPlaceholder);
+  if(!menuList.length){
+    menuContainer.textContent="Tiada menu utama diterima daripada menu_controls. Semak sambungan dan kebenaran baca.";
+    rewardSelect.disabled=true;
+  }else{
+    rewardSelect.disabled=false;
+    const kiraMenu=document.createElement("p");
+    kiraMenu.textContent=menuList.length+" menu tersedia untuk promosi:";
+    kiraMenu.style.cssText="font-weight:bold;color:#222;margin:8px 0;";
+    menuContainer.appendChild(kiraMenu);
+    menuList.forEach(item=>{
+      if(!item.item_name)return;
+      const label=document.createElement("label");
+      label.style.cssText="display:flex;gap:10px;align-items:center;padding:10px 8px;border-bottom:1px solid #ddd;color:#222;background:#fff;min-height:40px;";
+      const checkbox=document.createElement("input");
+      checkbox.type="checkbox";checkbox.className="promoMenuCheck";checkbox.value=item.item_name;
+      checkbox.style.cssText="width:22px;height:22px;flex:0 0 22px;accent-color:#16803c;";
+      const teks=document.createElement("span");
+      teks.textContent=item.item_name;
+      teks.style.cssText="display:block;color:#222;background:#fff;font-size:15px;";
+      label.append(checkbox,teks);menuContainer.appendChild(label);
+      const option=document.createElement("option");
+      option.value=item.item_name;option.textContent=item.item_name;
+      option.style.cssText="color:#222;background:#fff;";
+      rewardSelect.appendChild(option);
+    });
+  }
   function tarikhInput(value){
     if(!value)return "";
     const d=new Date(value);if(isNaN(d.getTime()))return "";
