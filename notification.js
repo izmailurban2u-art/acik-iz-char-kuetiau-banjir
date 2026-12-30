@@ -6,6 +6,55 @@ let audioContext = null;
 let swRegistration = null;
 let notificationStarted = false;
 let sedangSemak = false;
+let bunyiPilihan = null;
+let sumberBunyi = null;
+
+async function simpananBunyi(mode, kerja){
+  const pangkalan = await new Promise((ok, gagal)=>{
+    const r = indexedDB.open("acik-iz-bunyi", 1);
+    r.onupgradeneeded = ()=>r.result.createObjectStore("bunyi");
+    r.onsuccess = ()=>ok(r.result);
+    r.onerror = ()=>gagal(r.error);
+  });
+  return new Promise((ok, gagal)=>{
+    const tx = pangkalan.transaction("bunyi", mode);
+    const r = kerja(tx.objectStore("bunyi"));
+    tx.oncomplete = ()=>{ pangkalan.close(); ok(r.result); };
+    tx.onabort = ()=>{ pangkalan.close(); gagal(tx.error); };
+    tx.onerror = ()=>{ pangkalan.close(); gagal(tx.error); };
+  });
+}
+
+async function muatBunyi(){
+  try{
+    const fail = await simpananBunyi("readonly", s=>s.get("noti"));
+    if(fail) bunyiPilihan = await audioContext.decodeAudioData(await fail.arrayBuffer());
+  }catch(error){ console.log("Muat bunyi:", error.message); }
+}
+
+async function pilihBunyi(event){
+  const input = event.target;
+  const fail = input.files[0];
+  input.value = "";
+  if(!fail) return;
+  if(fail.size > 2*1024*1024){ alert("Fail terlalu besar. Maksimum 2MB."); return; }
+  if(!(await sediakanAudio())){ alert("Audio tidak dapat diaktifkan."); return; }
+  try{
+    const buffer = await audioContext.decodeAudioData(await fail.arrayBuffer());
+    await simpananBunyi("readwrite", s=>s.put(fail, "noti"));
+    bunyiPilihan = buffer;
+    bunyiNotifikasi();
+  }catch(error){ alert("Bunyi ini tidak boleh digunakan."); }
+}
+
+async function gunaBunyiAsal(){
+  try{
+    await simpananBunyi("readwrite", s=>s.delete("noti"));
+    bunyiPilihan = null;
+    await sediakanAudio();
+    bunyiNotifikasi();
+  }catch(error){ alert("Gagal tukar bunyi."); }
+}
 
 function pasangKawalanNotifikasi(){
   const aktif=document.getElementById("aktifNoti");
@@ -16,6 +65,13 @@ function pasangKawalanNotifikasi(){
     if(berjaya)bunyiNotifikasi();
     else alert("Audio tidak dapat diaktifkan. Cuba tekan sekali lagi.");
   };
+  if(uji && !document.getElementById("pilihBunyi")){
+    uji.insertAdjacentHTML("afterend",
+      '<label for="pilihBunyi">Pilih bunyi: <input type="file" id="pilihBunyi" accept="audio/*"></label> ' +
+      '<button type="button" id="bunyiAsal">Guna bunyi asal</button>');
+    document.getElementById("pilihBunyi").onchange=pilihBunyi;
+    document.getElementById("bunyiAsal").onclick=gunaBunyiAsal;
+  }
   kemasStatusNoti();
   mulaNotifikasi();
 }
@@ -34,6 +90,7 @@ async function sediakanAudio(){
   try{
     if(!audioContext)audioContext=new Audio();
     if(audioContext.state==="suspended")await audioContext.resume();
+    if(!bunyiPilihan) await muatBunyi();
     return audioContext.state==="running";
   }catch(error){
     console.log("Audio:",error.message);
@@ -41,7 +98,7 @@ async function sediakanAudio(){
   }
 }
 
-function bunyiNotifikasi(){
+function bunyiSiren(){
   if(!audioContext||audioContext.state!=="running")return;
   const masa=audioContext.currentTime;
   for(let i=0;i<2;i++){
@@ -60,6 +117,28 @@ function bunyiNotifikasi(){
     oscillator.frequency.linearRampToValueAtTime(650,mula+0.8);
     oscillator.start(mula);
     oscillator.stop(mula+0.8);
+  }
+}
+
+function bunyiNotifikasi(){
+  if(!audioContext || audioContext.state !== "running") return;
+  if(!bunyiPilihan){ bunyiSiren(); return; }
+  try{
+    if(sumberBunyi){
+      try{sumberBunyi.stop();}catch(_error){}
+      sumberBunyi=null;
+    }
+    const sumber = audioContext.createBufferSource();
+    sumberBunyi = sumber;
+    sumber.buffer = bunyiPilihan;
+    sumber.connect(audioContext.destination);
+    sumber.onended=()=>{ if(sumberBunyi===sumber) sumberBunyi=null; };
+    sumber.start();
+    sumber.stop(audioContext.currentTime + 8);
+  }catch(error){
+    console.log("Bunyi pilihan:",error.message);
+    sumberBunyi=null;
+    bunyiSiren();
   }
 }
 
@@ -98,7 +177,7 @@ function paparToast(teks){
 async function mulaNotifikasi(){
   if(notificationStarted)return;
   if("serviceWorker" in navigator){
-    try{swRegistration=await navigator.serviceWorker.register("./sw.js?v=33");}
+    try{swRegistration=await navigator.serviceWorker.register("./sw.js?v=34");}
     catch(error){console.log("Service worker:",error.message);}
   }
   const {data,error}=await db.from("orders").select("id").order("created_at",{ascending:false}).limit(100);
