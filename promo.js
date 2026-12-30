@@ -1,4 +1,6 @@
-// MODUL KOD DISKAUN
+// Modul Kedai Acik Iz — promo
+// Fungsi asal dipindahkan sepenuhnya; globals kekal dalam app.js.
+
 async function promoCodePage(){
   app.innerHTML=`<h2>🎟️ Kod Promosi</h2><p>Sedang mengambil senarai menu dan promosi...</p><button id="kembali">⬅ Kembali</button>`;
   document.getElementById("kembali").onclick=dashboard;
@@ -215,4 +217,3 @@ async function promoCodePage(){
   };
   paparSenaraiPromo();
 }
-

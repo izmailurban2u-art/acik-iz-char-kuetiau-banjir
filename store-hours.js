@@ -1,4 +1,6 @@
-// WAKTU OPERASI & SPECIAL CLOSE
+// Modul Kedai Acik Iz — store-hours
+// Fungsi asal dipindahkan sepenuhnya; globals kekal dalam app.js.
+
 async function waktuOperasiPage(){
   app.innerHTML=`<h2>🕒 Waktu Operasi</h2><p>Sedang mengambil tetapan...</p><button id="kembali">⬅ Kembali</button>`;
   document.getElementById("kembali").onclick=dashboard;
@@ -9,6 +11,7 @@ async function waktuOperasiPage(){
   }
   paparTetapanWaktu(data);
 }
+
 function paparTetapanWaktu(data){
   const simpanan=data.operating_hours||{},hours={};
   namaHari.forEach(([key])=>{
@@ -78,4 +81,3 @@ function paparTetapanWaktu(data){
   };
   document.getElementById("kembali").onclick=dashboard;
 }
-

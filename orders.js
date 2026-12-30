@@ -1,10 +1,14 @@
-// STATUS ORDER
+// Modul Kedai Acik Iz — orders
+// Fungsi asal dipindahkan sepenuhnya; globals kekal dalam app.js.
+
 function statusOrder(order){
   return String(order.status||"BARU").trim().toUpperCase();
 }
+
 function jenisDelivery(order){
   return String(order.order_type||"").toLowerCase().includes("delivery");
 }
+
 function praTempahanBolehMula(order,tetapan){
   if(!order.is_preorder||!order.pickup_at)return true;
   const pickupDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kuala_Lumpur",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(order.pickup_at));
@@ -22,6 +26,7 @@ function praTempahanBolehMula(order,tetapan){
   }).filter(v=>v!==null):[];
   return opens.length>0&&nowMinutes>=Math.max(19*60+30,Math.min(...opens));
 }
+
 function tindakanSeterusnya(order){
   const status=statusOrder(order);
   if(status==="BARU"||status==="PENDING"||status==="NEW"||status===""){
@@ -38,6 +43,7 @@ function tindakanSeterusnya(order){
   if(status==="SELESAI")return null;
   return {label:"Teruskan: "+status,next:"SELESAI"};
 }
+
 async function kemasKiniStatusOrder(order,statusBaru,butang){
   if(butang.disabled)return;
   butang.disabled=true;
@@ -70,7 +76,6 @@ async function kemasKiniStatusOrder(order,statusBaru,butang){
   await pesananMasuk();
 }
 
-// PAPARAN PESANAN
 async function pesananMasuk(){
   app.innerHTML=`<h2>📥 Pesanan Masuk</h2><p>Sedang mengambil pesanan...</p><button id="kembali">⬅ Kembali</button>`;
   const {data,error}=await db.from("orders").select("*,is_preorder,pickup_at").order("created_at",{ascending:false});
@@ -120,4 +125,3 @@ async function pesananMasuk(){
     senarai.appendChild(item);
   });
 }
-
