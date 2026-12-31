@@ -5,7 +5,12 @@ async function posReportData(from,to){
 }
 function posReportSummary(rows){
  const sum=source=>rows.filter(x=>x.sale_source===source).reduce((s,x)=>s+Number(x.total_amount||0),0);
- return {makan:sum("POS_MAKAN"),bungkus:sum("POS_BUNGKUS"),apps:sum("APPS_DELIVERY"),riderFoc:rows.filter(x=>x.sale_source==="APPS_DELIVERY").reduce((s,x)=>s+Number(x.rider_foc_qty||0),0)};
+ return {
+  makan:sum("POS_MAKAN"),bungkus:sum("POS_BUNGKUS"),apps:sum("APPS_DELIVERY"),
+  riderFoc:rows.filter(x=>x.sale_source==="APPS_DELIVERY").reduce((s,x)=>s+Number(x.rider_foc_qty||0),0),
+  kosDiketahui:rows.reduce((s,x)=>s+Number(x.kos_diketahui||0),0),
+  kosLengkap:rows.filter(x=>x.kos_lengkap===true).length
+ };
 }
 
 async function posLaporanPage(){
@@ -19,7 +24,7 @@ async function posLaporanPage(){
   const endDate=new Date(to+"T00:00:00+08:00");endDate.setDate(endDate.getDate()+1);
   try{
    const rows=await posReportData(new Date(from+"T00:00:00+08:00").toISOString(),endDate.toISOString());const s=posReportSummary(rows);
-   result.innerHTML='<section class="menu" style="padding:14px;margin-top:12px"><h3>Ringkasan POS</h3><p>POS Makan: '+posHarga(s.makan)+'</p><p>POS Bungkus: '+posHarga(s.bungkus)+'</p><h3>Sales Apps Delivery: '+posHarga(s.apps)+'</h3><p>Kuetiau FOC rider: '+s.riderFoc+' unit</p><p>Jumlah POS + Apps: <b>'+posHarga(s.makan+s.bungkus+s.apps)+'</b></p></section>'+rows.map(x=>'<div class="menu" style="padding:10px;margin-top:8px">#'+x.sale_no+' · '+(x.sale_source==="APPS_DELIVERY"?"Sales Apps Delivery":x.sale_source==="POS_MAKAN"?"Makan":"Bungkus")+'<br>'+new Date(x.created_at).toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur"})+'<br>'+posHarga(x.total_amount)+' · '+x.payment_method+(x.rider_foc_qty?' · FOC rider 1':'')+'</div>').join("");
+   result.innerHTML='<section class="menu" style="padding:14px;margin-top:12px"><h3>Ringkasan POS</h3><p>POS Makan: '+posHarga(s.makan)+'</p><p>POS Bungkus: '+posHarga(s.bungkus)+'</p><h3>Sales Apps Delivery: '+posHarga(s.apps)+'</h3><p>Kuetiau FOC rider: '+s.riderFoc+' unit</p><p>Jumlah POS + Apps: <b>'+posHarga(s.makan+s.bungkus+s.apps)+'</b></p><p>Kos bahan diketahui (separa): '+posHarga(s.kosDiketahui)+'</p><p>Jualan dengan kos penuh lengkap: '+s.kosLengkap+' / '+rows.length+'</p></section>'+rows.map(x=>'<div class="menu" style="padding:10px;margin-top:8px">#'+x.sale_no+' · '+(x.sale_source==="APPS_DELIVERY"?"Sales Apps Delivery":x.sale_source==="POS_MAKAN"?"Makan":"Bungkus")+'<br>'+new Date(x.created_at).toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur"})+'<br>'+posHarga(x.total_amount)+' · '+x.payment_method+'<br>Kos diketahui: '+posHarga(x.kos_diketahui||0)+' · '+(x.kos_lengkap?"Lengkap":"Separa")+(x.rider_foc_qty?' · FOC rider 1':'')+'</div>').join("");
   }catch(e){result.textContent="Laporan gagal: "+(e.message||String(e));}
  };
 }
