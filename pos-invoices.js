@@ -46,6 +46,15 @@ async function posLoadOpenInvoices() {
   });
 }
 
+async function posBackToInvoiceList() {
+  await posDraftSaveQueue;
+  if (posInvoiceId && posDraftSaveError) {
+    alert("Invoice belum berjaya disimpan ke cloud. Cuba semula sebelum keluar.");
+    return;
+  }
+  posStartPage();
+}
+
 function posPersistDraft() {
   if (!posInvoiceId || !["POS_MAKAN", "POS_BUNGKUS"].includes(posMode)) return posDraftSaveQueue;
   const invoiceId = posInvoiceId;
@@ -61,14 +70,14 @@ function posPersistDraft() {
       p_table_no: tableNo, p_items: items, p_total_amount: total
     });
     if (error) throw error;
-    posDraftSaveError = null;
     if (posInvoiceId === invoiceId) {
+      posDraftSaveError = null;
       const el = document.getElementById("posDraftStatus");
       if (el) el.textContent = "✓ Invoice tersimpan di cloud";
     }
   }).catch(error => {
-    posDraftSaveError = error;
     if (posInvoiceId === invoiceId) {
+      posDraftSaveError = error;
       const el = document.getElementById("posDraftStatus");
       if (el) el.textContent = "⚠ Gagal simpan: " + (error.message || String(error));
     }
