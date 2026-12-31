@@ -4,12 +4,12 @@ let posLastReceipt=null;
 
 async function posSaveSale(){
  if(posSaving||!posCart.length)return;
- const payment=document.getElementById("posPayment")?.value;
+ const isApps=posMode==="APPS_DELIVERY";
+ const payment=isApps?"Transfer":document.getElementById("posPayment")?.value;
  if(!payment){alert("Pilih kaedah bayaran.");return;}
  posSaving=true;
  const button=document.getElementById("posSave");
  if(button){button.disabled=true;button.textContent="Menyimpan...";}
- const isApps=posMode==="APPS_DELIVERY";
  const items=isApps?posPrepareAppsRecord():posCart.map(x=>({...x,addons:x.addons.map(a=>({...a}))}));
  try{
   const {data,error}=await db.rpc("pos_rekod_jualan",{
