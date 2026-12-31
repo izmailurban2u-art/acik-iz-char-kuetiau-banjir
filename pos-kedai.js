@@ -17,12 +17,12 @@ function posTablePage(){
 }
 async function posBegin(mode,invoice=null){
  posMode=mode;posCategory=0;posActiveItem=null;
- posInvoiceId=invoice?.id||null;posInvoiceNo=invoice?.invoice_no||null;
+ posInvoiceId=invoice?.id||null;posInvoiceNo=invoice?.invoice_no||null;posDraftSaveError=null;
  posTableNo=mode==="POS_MAKAN"?(invoice?.table_no||posTableNo):"";
  posCart=invoice?.items?JSON.parse(JSON.stringify(invoice.items)):[];
  app.innerHTML="<h2>Memuatkan menu...</h2>";
  const {data,error}=await db.from("menu_controls").select("item_key,is_available");
- if(error){app.innerHTML='<h2>Gagal memuatkan menu</h2><p>'+String(error.message)+'</p><button id="posBack">Kembali</button>';document.getElementById("posBack").onclick=posStartPage;return;}
+ if(error){app.innerHTML='<h2>Gagal memuatkan menu</h2><p>'+String(error.message)+'</p><button id="posBack">Kembali</button>';document.getElementById("posBack").onclick=posBackToInvoiceList;return;}
  posControls={};(data||[]).forEach(x=>posControls[x.item_key]=x.is_available===true);posRender();
 }
 function posRender(){
@@ -41,7 +41,7 @@ function posRender(){
  document.querySelectorAll("[data-posremove]").forEach(b=>b.onclick=()=>posRemoveItem(Number(b.dataset.posremove)));
  if(isApps)document.getElementById("posSave").onclick=posSaveSale;
  else {document.getElementById("posLockInvoice").onclick=posLockCurrentInvoice;posPersistDraft();}
- document.getElementById("posBack").onclick=posStartPage;
+ document.getElementById("posBack").onclick=isApps?posStartPage:posBackToInvoiceList;
 }
 function posChooseItem(item){
  posActiveItem=item;const box=document.getElementById("posCustom");
