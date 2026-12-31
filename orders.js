@@ -126,26 +126,3 @@ async function pesananMasuk(){
   });
 }
 
-
-// Paparan semua rekod yang datang daripada sistem Order.
-async function jualanOnlinePage(){
-  app.innerHTML=`<h2>🌐 Jualan Online</h2><p>Sedang mengambil semua rekod Order...</p><button id="kembali">⬅ Kembali</button>`;
-  document.getElementById("kembali").onclick=dashboard;
-  const {data,error}=await db.from("orders").select("*,sales(id,sale_at,payment_method)").order("created_at",{ascending:false});
-  if(error){
-    app.innerHTML=`<h2>🌐 Jualan Online</h2><p>Gagal mengambil rekod: ${error.message}</p><button id="kembali">⬅ Kembali</button>`;
-    document.getElementById("kembali").onclick=dashboard;return;
-  }
-  app.innerHTML=`<h2>🌐 Jualan Online (${(data||[]).length})</h2><div id="senaraiJualanOnline"></div><button id="kembali">⬅ Kembali</button>`;
-  document.getElementById("kembali").onclick=dashboard;
-  const list=document.getElementById("senaraiJualanOnline");
-  if(!data?.length){list.textContent="Belum ada pesanan daripada Order.";return;}
-  data.forEach(order=>{
-    const sale=Array.isArray(order.sales)?order.sales[0]:order.sales;
-    const card=document.createElement("div");card.className="menu";card.style.cssText="padding:14px;margin-bottom:12px;";
-    const title=document.createElement("h3");title.textContent=nomborPesanan(order)+" - "+(order.customer_name||"Pelanggan");
-    const detail=document.createElement("p");detail.style.whiteSpace="pre-wrap";
-    detail.textContent="Tarikh: "+formatTarikh(order.created_at)+"\nStatus: "+statusOrder(order)+"\nJenis: "+(order.is_preorder?"Pra-tempahan (Pickup)":(order.order_type||"-"))+"\nPesanan:\n"+formatPesanan(order.order_items)+"\nJumlah: RM"+duit(order.total_amount)+"\nBayaran: "+(sale?.payment_method||"Belum direkodkan");
-    card.append(title,detail);list.appendChild(card);
-  });
-}
