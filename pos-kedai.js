@@ -1,81 +1,35 @@
-// POS Kedai Acik Iz — mod ujian setempat (belum disambung ke jadual sales Supabase)
-const POS_TEST_KEY = "acikiz-pos-kedai-test-v1";
-const POS_MENU = [
-  ["Char Kuetiau Banjir",[
-    ["Char Kosong-Kosong",6.5],
-    ["Char Budget",7.5,null,["Udang","Kerang"]],
-    ["Char Banjir",9],
-    ["Char Banjir Kilat",10],
-    ["Char Budget Cunn",13.5],
-    ["Char Gempa",17]
-  ]],
-  ["Char Kuetiau Goreng",[
-    ["Char Kemarau",11],
-    ["Char Konflik",10.5],
-    ["Char KeBenaran",10.5]
-  ]],
-  ["Menu Santai",[
-    ["Tora-Tora Single Set",10,null,["Ayam","Daging"]],
-    ["Tora-Tora Double Set",15,null,["Ayam","Daging"]],
-    ["Manpuku Set",8,null,["Daging Black Pepper","Ayam Cayenne"]],
-    ["Pipi Zola Chicken Roll (Mesra Kanak2)",6],
-    ["Papa Zola Spicy Sardine Roll",7],
-    ["Nachos",5.5]
-  ]],
-  ["Add Onn",[
-    ["Udang Spicy",8.5],["Telur Mata",1.8],["Telur Dadar",2.2],
-    ["Udang Extra",6],["Kerang Extra",2.5],["Kuetiau Extra",1]
-  ]],
-  ["Special Edition Menu",[
-    ["Kiwami Saigo",22,null,["Kiwami Banjir","Kiwami Goreng"]]
-  ]]
-];
-const POS_ADDONS = [["Extra Kuetiau",1],["Extra Udang",6],["Extra Kerang",2.5],["Telur Mata",1.8],["Telur Dadar",2.2],["Cili Jeruk",0]];
-let posCart=[];
-let posCategory=0;
-let posPayment="Tunai";
-function posMoney(n){return Number(n||0).toFixed(2);}
-function posReadHistory(){try{return JSON.parse(localStorage.getItem(POS_TEST_KEY)||"[]");}catch{return [];}}
-function posWriteHistory(rows){localStorage.setItem(POS_TEST_KEY,JSON.stringify(rows));}
-function posBack(){dashboard();}
+// POS FLOW — pengawal aliran POS. Logik menu, cart, apps, bayaran dan laporan di fail berasingan.
+let posMode="POS_MAKAN",posCategory=0,posTableNo="";
+async function posKedaiPage(){posCart=[];posCategory=0;posTableNo="";posStartPage();}
+function posStartPage(){
+ app.innerHTML='<h2>🧾 POS Kedai Acik Iz</h2><p>Pilih jenis jualan.</p><div class="menu" id="posMakan" style="padding:16px"><h3>🍽️ Makan</h3><p>Pilih nombor meja, nombor order dijana selepas simpan.</p></div><div class="menu" id="posBungkus" style="padding:16px"><h3>🥡 Bungkus</h3><p>Terus pilih menu, tiada pilihan tambahan.</p></div><div class="menu" id="posApps" style="padding:16px"><h3>🛵 Order Apps</h3><p>Masukkan menu delivery. FOC rider automatik.</p></div><button id="posBack">⬅ Kembali</button>';
+ document.getElementById("posMakan").onclick=posTablePage;document.getElementById("posBungkus").onclick=()=>posBegin("POS_BUNGKUS");document.getElementById("posApps").onclick=()=>posBegin("APPS_DELIVERY");document.getElementById("posBack").onclick=dashboard;
+}
+function posTablePage(){
+ app.innerHTML='<h2>🍽️ Makan</h2><label>Nombor meja</label><input id="posTableNo" type="number" min="1" step="1" inputmode="numeric" placeholder="Nombor meja" style="width:100%;padding:14px;margin:10px 0"><button id="posNext" style="width:100%;padding:13px">Teruskan</button><button id="posBack">⬅ Kembali</button>';
+ document.getElementById("posNext").onclick=()=>{const n=Number(document.getElementById("posTableNo").value);if(!Number.isInteger(n)||n<1){alert("Masukkan nombor meja yang sah.");return;}posTableNo=String(n);posBegin("POS_MAKAN");};document.getElementById("posBack").onclick=posStartPage;
+}
+async function posBegin(mode){
+ posMode=mode;posCategory=0;posCart=[];app.innerHTML="<h2>Memuatkan menu...</h2>";
+ const {data,error}=await db.from("menu_controls").select("item_key,is_available");
+ if(error){app.innerHTML='<h2>Gagal memuatkan menu</h2><p>'+String(error.message)+'</p><button id="posBack">Kembali</button>';document.getElementById("posBack").onclick=dashboard;return;}
+ posControls={};(data||[]).forEach(x=>posControls[x.item_key]=x.is_available===true);posRender();
+}
 function posRender(){
-  const groups=POS_MENU.map((g,i)=>'<button class="pos-tab" data-cat="'+i+'" style="padding:10px;border:0;border-radius:8px;background:'+(i===posCategory?'#d92332':'#eee')+';color:'+(i===posCategory?'white':'#222')+';font-weight:bold;">'+g[0]+'</button>').join("");
-  const items=POS_MENU[posCategory][1].map((item,i)=>'<button class="pos-item" data-item="'+i+'" style="text-align:left;padding:13px;border:1px solid #ddd;border-radius:10px;background:white;min-height:76px;"><strong>'+item[0]+'</strong><div style="color:#b42318;font-weight:bold;margin-top:8px;">RM'+posMoney(item[1])+'</div></button>').join("");
-  const total=posCart.reduce((s,x)=>s+x.price*x.qty,0);
-  const cart=posCart.length?posCart.map((x,i)=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #eee;"><div style="flex:1"><strong>'+x.name+'</strong><div style="font-size:12px;color:#666;">'+(x.choice||"")+(x.addons.length?" · "+x.addons.map(a=>a.name).join(", "):"")+'</div><small>RM'+posMoney(x.price)+' × '+x.qty+'</small></div><div style="display:flex;align-items:center;gap:5px;"><button data-minus="'+i+'" style="padding:6px 10px;">−</button><b>'+x.qty+'</b><button data-plus="'+i+'" style="padding:6px 10px;">+</button><button data-remove="'+i+'" style="padding:6px 9px;">×</button></div></div>').join(""):'<p>Belum ada item. Tekan menu untuk mula.</p>';
-  app.innerHTML='<h2>🧾 POS Kedai</h2><p style="background:#fff4d6;padding:10px;border-radius:8px;color:#765400;">MOD UJIAN — rekod disimpan pada telefon ini sahaja. Belum masuk Jualan Online / laporan Supabase.</p><div style="display:flex;gap:7px;overflow:auto;padding:4px 0 12px;">'+groups+'</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;">'+items+'</div><section class="menu" style="padding:14px;margin-top:16px;"><h3>🛒 Bakul</h3>'+cart+'<h2 style="text-align:right;">Jumlah: RM'+posMoney(total)+'</h2><label>Bayaran</label><select id="posPayment" style="width:100%;padding:12px;margin:8px 0 12px;"><option>Tunai</option><option>Transfer</option></select><button id="posSave" style="width:100%;padding:14px;" '+(!posCart.length?'disabled':'')+'>💾 Simpan Jualan Ujian</button><button id="posClear" style="width:100%;padding:11px;margin-top:8px;background:#777;">Kosongkan Bakul</button></section><section class="menu" style="padding:14px;margin-top:14px;"><h3>📋 Rekod Ujian POS</h3><div id="posHistory"></div><button id="posClearHistory" style="width:100%;padding:10px;background:#9b2525;">Padam Rekod Ujian</button></section><button id="posBack" style="width:100%;padding:12px;margin-top:14px;">⬅ Kembali ke Dashboard</button>';
-  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{posCategory=Number(b.dataset.cat);posRender();});
-  document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>posAdd(POS_MENU[posCategory][1][Number(b.dataset.item)]));
-  document.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.minus);if(posCart[i].qty>1)posCart[i].qty--;else posCart.splice(i,1);posRender();});
-  document.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>{posCart[Number(b.dataset.plus)].qty++;posRender();});
-  document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{posCart.splice(Number(b.dataset.remove),1);posRender();});
-  document.getElementById("posPayment").value=posPayment;
-  document.getElementById("posPayment").onchange=e=>posPayment=e.target.value;
-  document.getElementById("posSave").onclick=posSave;
-  document.getElementById("posClear").onclick=()=>{posCart=[];posRender();};
-  document.getElementById("posBack").onclick=posBack;
-  document.getElementById("posClearHistory").onclick=()=>{if(confirm("Padam semua rekod ujian POS dalam telefon ini?")){posWriteHistory([]);posRender();}};
-  const history=posReadHistory();
-  document.getElementById("posHistory").innerHTML=history.length?history.slice().reverse().map(s=>'<div style="padding:9px 0;border-bottom:1px solid #eee;"><strong>'+s.receipt+'</strong> · '+formatTarikh(s.at)+'<br>RM'+posMoney(s.total)+' · '+s.payment+'<br><small>'+s.items.map(x=>x.name+' × '+x.qty).join(", ")+'</small></div>').join(""):"<p>Belum ada jualan ujian.</p>";
+ const title=posMode==="POS_MAKAN"?"Makan · Meja "+posTableNo:posMode==="POS_BUNGKUS"?"Bungkus":"Order Apps";
+ const tabs=POS_MENU_DATA.map((g,i)=>'<button data-poscat="'+i+'" style="padding:10px;white-space:nowrap;background:'+(i===posCategory?'#b42318':'#eee')+';color:'+(i===posCategory?'white':'#222')+'">'+g.group+'</button>').join("");
+ const items=POS_MENU_DATA[posCategory].items.filter(x=>posControlOn(x.key)).map(x=>'<button data-positem="'+POS_MENU_DATA[posCategory].items.indexOf(x)+'" style="padding:13px;text-align:left;background:white;border:1px solid #ddd;border-radius:9px"><b>'+x.name+'</b><p style="margin:7px 0 0;color:#b42318;font-weight:bold">'+posHarga(x.price)+'</p></button>').join("");
+ const cart=posCart.map((x,i)=>'<div style="padding:9px 0;border-bottom:1px solid #ddd"><b>'+x.name+'</b><div style="font-size:12px">'+(x.choice||"")+(x.addons.length?" · "+x.addons.map(a=>a.name).join(", "):"")+'</div><div>'+posHarga(posItemTotal(x))+' <button data-posminus="'+i+'">−</button> '+x.qty+' <button data-posplus="'+i+'">+</button> <button data-posremove="'+i+'">×</button></div></div>').join("");
+ app.innerHTML='<h2>🧾 '+title+'</h2><p>Harga menu sama dengan senarai harga Git Order. Cili jeruk termasuk automatik.</p><div style="display:flex;gap:7px;overflow:auto;margin:10px 0">'+tabs+'</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+items+'</div><section id="posCustom" class="menu" style="display:none;padding:13px;margin-top:12px"></section><section class="menu" style="padding:13px;margin-top:14px"><h3>🛒 Pesanan</h3>'+(cart||"<p>Belum ada menu.</p>")+'<h2 style="text-align:right">Jumlah: '+posHarga(posCartTotal())+'</h2><label>Kaedah bayaran</label><select id="posPayment" style="width:100%;padding:12px"><option value="Tunai">Tunai</option><option value="Transfer">Transfer</option><option value="QR">QR</option></select><button id="posSave" style="width:100%;padding:14px;margin-top:10px" '+(!posCart.length?'disabled':'')+'>Simpan Jualan</button></section><button id="posBack" style="width:100%;padding:12px;margin-top:12px">⬅ Kembali</button>';
+ document.querySelectorAll("[data-poscat]").forEach(b=>b.onclick=()=>{posCategory=Number(b.dataset.poscat);posActiveItem=null;posRender();});
+ document.querySelectorAll("[data-positem]").forEach(b=>b.onclick=()=>posChooseItem(POS_MENU_DATA[posCategory].items[Number(b.dataset.positem)]));
+ document.querySelectorAll("[data-posminus]").forEach(b=>b.onclick=()=>posChangeQty(Number(b.dataset.posminus),-1));document.querySelectorAll("[data-posplus]").forEach(b=>b.onclick=()=>posChangeQty(Number(b.dataset.posplus),1));document.querySelectorAll("[data-posremove]").forEach(b=>b.onclick=()=>posRemoveItem(Number(b.dataset.posremove)));
+ document.getElementById("posSave").onclick=posSaveSale;document.getElementById("posBack").onclick=posStartPage;
 }
-function posAdd(item){
-  let choice="";
-  if(item[3]&&item[3].length){choice=window.prompt("Pilih untuk "+item[0]+":\n"+item[3].map((x,i)=>(i+1)+". "+x).join("\n"),"1");if(choice===null)return;const n=Number(choice);if(!Number.isInteger(n)||n<1||n>item[3].length){alert("Pilihan tidak sah.");return;}choice=item[3][n-1];}
-  const addons=[];
-  if(item[0]!=="Cili Jeruk"&&confirm("Tambah pilihan tambahan untuk item ini?")){const picked=window.prompt("Masukkan nombor tambahan dipisahkan koma:\n"+POS_ADDONS.map((x,i)=>(i+1)+". "+x[0]+" (RM"+posMoney(x[1])+")").join("\n")+"\nKosongkan jika tiada.","");if(picked===null)return;picked.split(",").map(x=>Number(x.trim())-1).filter(i=>Number.isInteger(i)&&i>=0&&i<POS_ADDONS.length).forEach(i=>addons.push({name:POS_ADDONS[i][0],price:POS_ADDONS[i][1]}));}
-  const qty=Number(window.prompt("Kuantiti "+item[0]+":","1"));if(!Number.isInteger(qty)||qty<1){alert("Kuantiti tidak sah.");return;}
-  const addTotal=addons.reduce((s,x)=>s+x.price,0);
-  posCart.push({name:item[0],choice,price:Number(item[1])+addTotal,qty,addons});
-  posRender();
-}
-function posSave(){
-  if(!posCart.length)return;
-  const history=posReadHistory(),total=posCart.reduce((s,x)=>s+x.price*x.qty,0);
-  const number=history.length+1;
-  history.push({receipt:"UJIAN-"+String(number).padStart(3,"0"),at:new Date().toISOString(),payment:posPayment,total,items:posCart.map(x=>({...x,addons:x.addons.map(a=>({...a}))}))});
-  posWriteHistory(history);posCart=[];alert("Rekod ujian disimpan pada telefon ini sahaja.");posRender();
-}
-async function posKedaiPage(){
-  posCart=[];posCategory=0;posPayment="Tunai";
-  posRender();
+function posChooseItem(item){
+ posActiveItem=item;const box=document.getElementById("posCustom");
+ const choices=item.choice?.length?'<label>Pilihan menu</label><select id="posChoice" style="width:100%;padding:10px"><option value="">Pilih...</option>'+item.choice.map((c,i)=>'<option value="'+c+'" '+(item.choiceKeys?.[i]&&!posControlOn(item.choiceKeys[i])?'disabled':'')+'>'+c+'</option>').join("")+'</select>':"";
+ const addons=(item.addons||[]).map(name=>{const a=POS_ADDON_DATA.find(x=>x.name===name);return a&&posControlOn(a.key)?'<label style="display:block;padding:7px 0"><input type="checkbox" id="posAddon_'+a.key+'"> '+a.name+' (+ '+posHarga(a.price)+')</label>':""}).join("");
+ box.innerHTML='<h3>'+item.name+'</h3>'+choices+(addons?'<p>Add-on pilihan</p>'+addons:"")+'<label>Kuantiti</label><input id="posQty" type="number" min="1" value="1" style="width:100%;padding:10px"><button id="posAdd" style="width:100%;padding:12px;margin-top:10px">Tambah ke pesanan</button><button id="posCancel" style="width:100%;padding:10px;margin-top:6px">Batal</button>';
+ box.style.display="block";document.getElementById("posAdd").onclick=posAddSelectedItem;document.getElementById("posCancel").onclick=()=>{posActiveItem=null;box.style.display="none";};box.scrollIntoView({behavior:"smooth",block:"nearest"});
 }

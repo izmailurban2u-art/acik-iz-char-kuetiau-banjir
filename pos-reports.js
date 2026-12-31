@@ -1,0 +1,30 @@
+// POS REPORTS — laporan POS + Order Apps, tidak campur sales online
+async function posReportData(from,to){
+ const {data,error}=await db.from("pos_sales").select("*").gte("created_at",from).lt("created_at",to).order("created_at",{ascending:true});
+ if(error)throw error;return data||[];
+}
+function posReportSummary(rows){
+ const sum=source=>rows.filter(x=>x.sale_source===source).reduce((s,x)=>s+Number(x.total_amount||0),0);
+ return {makan:sum("POS_MAKAN"),bungkus:sum("POS_BUNGKUS"),apps:sum("APPS_DELIVERY"),riderFoc:rows.filter(x=>x.sale_source==="APPS_DELIVERY").reduce((s,x)=>s+Number(x.rider_foc_qty||0),0)};
+}
+
+async function posLaporanPage(){
+ app.innerHTML='<h2>📊 Laporan POS & Sales Apps Delivery</h2><label>Tarikh mula</label><input id="posFrom" type="date" style="width:100%;padding:10px"><label>Tarikh akhir</label><input id="posTo" type="date" style="width:100%;padding:10px"><button id="posShowReport" style="width:100%;padding:12px">Papar Laporan</button><div id="posReportResult"></div><button id="posOnlineReport" style="width:100%;padding:12px">Laporan Jualan Online</button><button id="posReportBack">Kembali</button>';
+ const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kuala_Lumpur"});document.getElementById("posFrom").value=today;document.getElementById("posTo").value=today;
+ document.getElementById("posReportBack").onclick=dashboard;document.getElementById("posOnlineReport").onclick=laporanOnlinePage;
+ document.getElementById("posShowReport").onclick=async()=>{
+  const from=document.getElementById("posFrom").value,to=document.getElementById("posTo").value,result=document.getElementById("posReportResult");
+  if(!from||!to||to<from){result.textContent="Sila pilih julat tarikh yang sah.";return;}
+  result.textContent="Mengambil laporan...";
+  const endDate=new Date(to+"T00:00:00+08:00");endDate.setDate(endDate.getDate()+1);
+  try{
+   const rows=await posReportData(new Date(from+"T00:00:00+08:00").toISOString(),endDate.toISOString());const s=posReportSummary(rows);
+   result.innerHTML='<section class="menu" style="padding:14px;margin-top:12px"><h3>Ringkasan POS</h3><p>POS Makan: '+posHarga(s.makan)+'</p><p>POS Bungkus: '+posHarga(s.bungkus)+'</p><h3>Sales Apps Delivery: '+posHarga(s.apps)+'</h3><p>Kuetiau FOC rider: '+s.riderFoc+' unit</p><p>Jumlah POS + Apps: <b>'+posHarga(s.makan+s.bungkus+s.apps)+'</b></p></section>'+rows.map(x=>'<div class="menu" style="padding:10px;margin-top:8px">#'+x.sale_no+' · '+(x.sale_source==="APPS_DELIVERY"?"Sales Apps Delivery":x.sale_source==="POS_MAKAN"?"Makan":"Bungkus")+'<br>'+new Date(x.created_at).toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur"})+'<br>'+posHarga(x.total_amount)+' · '+x.payment_method+(x.rider_foc_qty?' · FOC rider 1':'')+'</div>').join("");
+  }catch(e){result.textContent="Laporan gagal: "+(e.message||String(e));}
+ };
+}
+async function laporanOnlinePage(){
+ app.innerHTML='<h2>📊 Laporan Jualan Online</h2><p>Gunakan laporan online sedia ada.</p><button id="onlineBack">Kembali ke Laporan POS</button>';
+ document.getElementById("onlineBack").onclick=posLaporanPage;
+ await laporanPage();
+}
