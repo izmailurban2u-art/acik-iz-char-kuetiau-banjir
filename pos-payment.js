@@ -1,4 +1,4 @@
-// POS PAYMENT — simpanan POS + rekod stok atomik melalui Supabase RPC
+// POS PAYMENT — simpanan POS Apps. Invoice makan/bungkus menggunakan pos_lock_invoice.
 let posSaving=false;
 let posLastReceipt=null;
 
@@ -14,7 +14,7 @@ async function posSaveSale(){
  try{
   const {data,error}=await db.rpc("pos_rekod_jualan",{
    p_sale_source:posMode,
-   p_table_no:posMode==="POS_MAKAN"?posTableNo:null,
+   p_table_no:null,
    p_items:items,
    p_total_amount:Number(posCartTotal().toFixed(2)),
    p_payment_method:payment,
@@ -24,27 +24,18 @@ async function posSaveSale(){
   const sale=Array.isArray(data)?data[0]:data;
   if(!sale)throw new Error("Supabase tidak memulangkan nombor jualan.");
   posLastReceipt={
-   sale_no:sale.sale_no,
-   sale_source:sale.sale_source,
-   items,
-   total_amount:Number(sale.total_amount),
-   kos_diketahui:Number(sale.kos_diketahui||0),
-   kos_lengkap:sale.kos_lengkap===true,
-   payment_method:payment,
-   created_at:sale.created_at,
-   table_no:posMode==="POS_MAKAN"?posTableNo:null
+   sale_no:sale.sale_no,sale_source:sale.sale_source,items,
+   total_amount:Number(sale.total_amount),kos_diketahui:Number(sale.kos_diketahui||0),
+   kos_lengkap:sale.kos_lengkap===true,payment_method:payment,
+   created_at:sale.created_at,table_no:null
   };
-  posCart=[];
-  posRender();
+  posCart=[];posRender();
   if(typeof posShowReceiptActions==="function")posShowReceiptActions(posLastReceipt);
-  alert((posMode==="POS_MAKAN"?"Order Makan #":isApps?"Order Apps #":"Bungkus #")+sale.sale_no+
-   " berjaya direkod.\nJumlah: "+posHarga(sale.total_amount)+
-   "\nKos bahan diketahui: "+posHarga(sale.kos_diketahui)+
-   "\nKos penuh masih dalam proses dilengkapkan.");
+  alert("Order Apps #"+sale.sale_no+" berjaya direkod.\nJumlah: "+posHarga(sale.total_amount));
  }catch(error){
   alert("Gagal simpan jualan: "+(error.message||String(error)));
  }finally{
   posSaving=false;
-  if(button&&button.isConnected){button.disabled=!posCart.length;button.textContent="Simpan Jualan";}
+  if(button&&button.isConnected){button.disabled=!posCart.length;button.textContent="Simpan Jualan Apps";}
  }
 }
