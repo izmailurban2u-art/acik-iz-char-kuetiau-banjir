@@ -1,16 +1,16 @@
 // POS FLOW — pengawal aliran POS. Logik menu, cart, apps, bayaran dan laporan di fail berasingan.
 let posMode="POS_MAKAN",posCategory=0,posTableNo="";
-async function posKedaiPage(){posCart=[];posCategory=0;posTableNo="";posStartPage();}
+async function posKedaiPage(){posCart=[];posCategory=0;posTableNo="";posLastReceipt=null;posStartPage();}
 function posStartPage(){
- app.innerHTML='<h2>🧾 POS Kedai Acik Iz</h2><p>Pilih jenis jualan.</p><div class="menu" id="posMakan" style="padding:16px"><h3>🍽️ Makan</h3><p>Pilih nombor meja, nombor order dijana selepas simpan.</p></div><div class="menu" id="posBungkus" style="padding:16px"><h3>🥡 Bungkus</h3><p>Terus pilih menu, tiada pilihan tambahan.</p></div><div class="menu" id="posApps" style="padding:16px"><h3>🛵 Order Apps</h3><p>Masukkan menu delivery. FOC rider automatik.</p></div><button id="posBack">⬅ Kembali</button>';
- document.getElementById("posMakan").onclick=posTablePage;document.getElementById("posBungkus").onclick=()=>posBegin("POS_BUNGKUS");document.getElementById("posApps").onclick=()=>posBegin("APPS_DELIVERY");document.getElementById("posBack").onclick=dashboard;
+ app.innerHTML='<h2>🧾 POS Kedai Acik Iz</h2><p>Pilih jenis jualan.</p><div class="menu" id="posMakan" style="padding:16px"><h3>🍽️ Makan</h3><p>Pilih nombor meja, nombor order dijana selepas simpan.</p></div><div class="menu" id="posBungkus" style="padding:16px"><h3>🥡 Bungkus</h3><p>Terus pilih menu, tiada pilihan tambahan.</p></div><div class="menu" id="posApps" style="padding:16px"><h3>🛵 Order Apps</h3><p>Masukkan menu delivery. FOC rider automatik.</p></div><button id="posPrinterSetup" style="width:100%;margin:8px 0">🖨️ Setup / Uji Printer Thermal</button><button id="posBack">⬅ Kembali</button>';
+ document.getElementById("posMakan").onclick=posTablePage;document.getElementById("posBungkus").onclick=()=>posBegin("POS_BUNGKUS");document.getElementById("posApps").onclick=()=>posBegin("APPS_DELIVERY");document.getElementById("posPrinterSetup").onclick=posPrinterPage;document.getElementById("posBack").onclick=dashboard;
 }
 function posTablePage(){
  app.innerHTML='<h2>🍽️ Makan</h2><label>Nombor meja</label><input id="posTableNo" type="number" min="1" step="1" inputmode="numeric" placeholder="Nombor meja" style="width:100%;padding:14px;margin:10px 0"><button id="posNext" style="width:100%;padding:13px">Teruskan</button><button id="posBack">⬅ Kembali</button>';
  document.getElementById("posNext").onclick=()=>{const n=Number(document.getElementById("posTableNo").value);if(!Number.isInteger(n)||n<1){alert("Masukkan nombor meja yang sah.");return;}posTableNo=String(n);posBegin("POS_MAKAN");};document.getElementById("posBack").onclick=posStartPage;
 }
 async function posBegin(mode){
- posMode=mode;posCategory=0;posCart=[];app.innerHTML="<h2>Memuatkan menu...</h2>";
+ posMode=mode;posCategory=0;posCart=[];posLastReceipt=null;app.innerHTML="<h2>Memuatkan menu...</h2>";
  const {data,error}=await db.from("menu_controls").select("item_key,is_available");
  if(error){app.innerHTML='<h2>Gagal memuatkan menu</h2><p>'+String(error.message)+'</p><button id="posBack">Kembali</button>';document.getElementById("posBack").onclick=dashboard;return;}
  posControls={};(data||[]).forEach(x=>posControls[x.item_key]=x.is_available===true);posRender();
