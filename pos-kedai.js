@@ -2,12 +2,13 @@
 let posMode="POS_MAKAN",posCategory=0,posTableNo="";
 async function posKedaiPage(){posCart=[];posCategory=0;posTableNo="";posLastReceipt=null;posInvoiceId=null;posInvoiceNo=null;posStartPage();}
 function posStartPage(){
- app.innerHTML='<h2>🧾 POS Kedai Acik Iz</h2><p>Pilih jenis jualan.</p><div class="menu" id="posMakan" style="padding:16px"><h3>🍽️ Makan</h3><p>Pilih nombor meja. Invoice boleh ditambah sehingga dikunci.</p></div><div class="menu" id="posBungkus" style="padding:16px"><h3>🥡 Bungkus</h3><p>Buka invoice, key-in menu dan lock bila selesai.</p></div><div class="menu" id="posApps" style="padding:16px"><h3>🛵 Order Apps</h3><p>Masukkan menu delivery. FOC rider automatik.</p></div><section class="menu" style="padding:14px;margin-top:12px"><h3>📂 Invoice Terbuka</h3><div id="posOpenInvoices">Memuatkan...</div></section><button id="posStockOpen" style="width:100%;padding:12px;margin-top:8px">📦 Stok & Low Stock</button><button id="posPrinterSetup" style="width:100%;margin:8px 0">🖨️ Setup / Uji Printer Thermal</button><button id="posBack">⬅ Kembali</button>';
+ app.innerHTML='<h2>🧾 POS Kedai Acik Iz</h2><p>Pilih jenis jualan.</p><div class="menu" id="posMakan" style="padding:16px"><h3>🍽️ Makan</h3><p>Pilih nombor meja. Invoice boleh ditambah sehingga dikunci.</p></div><div class="menu" id="posBungkus" style="padding:16px"><h3>🥡 Bungkus</h3><p>Buka invoice, key-in menu dan lock bila selesai.</p></div><div class="menu" id="posApps" style="padding:16px"><h3>🛵 Order Apps</h3><p>Masukkan menu delivery. FOC rider automatik.</p></div><section class="menu" style="padding:14px;margin-top:12px"><h3>📂 Invoice Terbuka</h3><div id="posOpenInvoices">Memuatkan...</div></section><button id="posReprint" style="width:100%;padding:12px;margin-top:8px">🧾 Reprint Bill</button><button id="posStockOpen" style="width:100%;padding:12px;margin-top:8px">📦 Stok & Low Stock</button><button id="posPrinterSetup" style="width:100%;margin:8px 0">🖨️ Setup / Uji Printer Thermal</button><button id="posBack">⬅ Kembali</button>';
  document.getElementById("posMakan").onclick=posTablePage;
  document.getElementById("posBungkus").onclick=()=>posCreateAndBegin("POS_BUNGKUS");
  document.getElementById("posApps").onclick=()=>posBegin("APPS_DELIVERY");
  document.getElementById("posStockOpen").onclick=posStockPage;
  document.getElementById("posPrinterSetup").onclick=posPrinterPage;
+ document.getElementById("posReprint").onclick=posReprintPage;
  document.getElementById("posBack").onclick=dashboard;
  posLoadOpenInvoices();
 }
