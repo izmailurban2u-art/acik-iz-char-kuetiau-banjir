@@ -27,7 +27,7 @@ async function posLaporanPage(){
    const rows=await posReportData(new Date(from+"T00:00:00+08:00").toISOString(),endDate.toISOString());
    const items=posItemReportRows(rows).filter(x=>!x.name.startsWith("↳ "));
    const totalQty=items.reduce((n,x)=>n+x.qty,0);
-   result.innerHTML='<section class="menu" style="padding:14px;margin-top:12px"><h3>📦 Laporan Menu</h3><p>Jumlah kuantiti terjual: <b>'+totalQty+' unit</b></p>'+items.map(x=>'<div style="padding:9px 0;border-bottom:1px solid #ddd"><b>'+posItemReportEsc(x.name)+'</b><br><small>'+posItemReportEsc(x.source)+'</small><br>'+x.qty+' unit</div>').join("")+'</section>';
+   result.innerHTML='<section class="menu" style="padding:14px;margin-top:12px"><h3>📦 Laporan Menu</h3><p>Jumlah kuantiti terjual: <b>'+totalQty+' unit</b></p>'+items.map(x=>'<div style="padding:9px 0;border-bottom:1px solid #ddd"><b>'+posItemReportEsc(x.name)+'</b><br>'+x.qty+' unit</div>').join("")+'</section>';
   }catch(e){result.textContent="Laporan item gagal: "+(e.message||String(e));}
  };
  document.getElementById("posShowReport").onclick=async()=>{
@@ -45,24 +45,17 @@ async function posLaporanPage(){
 function posItemReportEsc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function posItemReportRows(rows){
  const map=new Map();
- const sourceName=s=>s==="APPS_DELIVERY"?"Apps Delivery":s==="POS_MAKAN"?"Makan":"Bungkus";
  rows.forEach(sale=>{
   (Array.isArray(sale.items)?sale.items:[]).forEach(item=>{
    const name=(item.name||"Item")+(item.choice?" · "+item.choice:"");
-   const key=sale.sale_source+"|"+name;
+   const key=name;
    const qty=Number(item.qty||item.quantity||1);
    const line=Number(item.price||0)*qty;
-   const old=map.get(key)||{source:sourceName(sale.sale_source),name,qty:0,total:0};
+   const old=map.get(key)||{name,qty:0,total:0};
    old.qty+=qty;old.total+=line;map.set(key,old);
-   (item.addons||[]).forEach(a=>{
-    const addonName="↳ "+(a.name||"Add-on");
-    const addonKey=sale.sale_source+"|"+addonName;
-    const prev=map.get(addonKey)||{source:sourceName(sale.sale_source),name:addonName,qty:0,total:0};
-    prev.qty+=qty;prev.total+=Number(a.price||0)*qty;map.set(addonKey,prev);
-   });
   });
  });
- return [...map.values()].sort((a,b)=>a.source.localeCompare(b.source)||b.qty-a.qty||a.name.localeCompare(b.name));
+ return [...map.values()].sort((a,b)=>b.qty-a.qty||a.name.localeCompare(b.name));
 }
 async function laporanOnlinePage(){
  app.innerHTML='<h2>📊 Laporan Jualan Online</h2><p>Gunakan laporan online sedia ada.</p><button id="onlineBack">Kembali ke Laporan POS</button>';
