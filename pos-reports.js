@@ -1,6 +1,6 @@
 // POS REPORTS — laporan POS + Order Apps, tidak campur sales online
 async function posReportData(from,to){
- const {data,error}=await db.from("pos_sales").select("*").gte("created_at",from).lt("created_at",to).order("created_at",{ascending:true});
+ const {data,error}=await db.from("pos_sales").select("*").gte("created_at",from).lt("created_at",to).order("created_at",{ascending:false});
  if(error)throw error;return data||[];
 }
 function posReportSummary(rows){
@@ -24,7 +24,7 @@ async function posLaporanPage(){
   const endDate=new Date(to+"T00:00:00+08:00");endDate.setDate(endDate.getDate()+1);
   try{
    const rows=await posReportData(new Date(from+"T00:00:00+08:00").toISOString(),endDate.toISOString());const s=posReportSummary(rows);
-   result.innerHTML='<section class="menu" style="padding:14px;margin-top:12px"><h3>Ringkasan POS</h3><p>POS Makan: '+posHarga(s.makan)+'</p><p>POS Bungkus: '+posHarga(s.bungkus)+'</p><h3>Sales Apps Delivery: '+posHarga(s.apps)+'</h3><p>Kuetiau FOC rider: '+s.riderFoc+' unit</p><p>Jumlah POS + Apps: <b>'+posHarga(s.makan+s.bungkus+s.apps)+'</b></p><p>Kos bahan diketahui (separa): '+posHarga(s.kosDiketahui)+'</p><p>Jualan dengan kos penuh lengkap: '+s.kosLengkap+' / '+rows.length+'</p></section>'+rows.map(x=>'<div class="menu" style="padding:10px;margin-top:8px">#'+x.sale_no+' · '+(x.sale_source==="APPS_DELIVERY"?"Sales Apps Delivery":x.sale_source==="POS_MAKAN"?"Makan":"Bungkus")+'<br>'+new Date(x.created_at).toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur"})+'<br>'+posHarga(x.total_amount)+' · '+x.payment_method+'<br>Kos diketahui: '+posHarga(x.kos_diketahui||0)+' · '+(x.kos_lengkap?"Lengkap":"Separa")+(x.rider_foc_qty?' · FOC rider 1':'')+'</div>').join("");
+   result.innerHTML='<section class="menu" style="padding:14px;margin-top:12px"><h3>Ringkasan POS</h3><p>POS Makan: '+posHarga(s.makan)+'</p><p>POS Bungkus: '+posHarga(s.bungkus)+'</p><h3>Sales Apps Delivery: '+posHarga(s.apps)+'</h3><p>Kuetiau FOC rider: '+s.riderFoc+' unit</p><p>Jumlah POS + Apps: <b>'+posHarga(s.makan+s.bungkus+s.apps)+'</b></p><p>Kos bahan diketahui (separa): '+posHarga(s.kosDiketahui)+'</p><p>Jualan dengan kos penuh lengkap: '+s.kosLengkap+' / '+rows.length+'</p></section>'+rows.map(x=>'<div class="menu" style="padding:10px;margin-top:8px">#'+x.sale_no+' · '+(x.sale_source==="APPS_DELIVERY"?"Sales Apps Delivery":x.sale_source==="POS_MAKAN"?"Makan":"Bungkus")+'<br>'+new Date(x.created_at).toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur"})+'<br>'+posHarga(x.total_amount)+' · Bayaran: <b>'+x.payment_method+'</b><br>Kos diketahui: '+posHarga(x.kos_diketahui||0)+' · '+(x.kos_lengkap?"Lengkap":"Separa")+(x.rider_foc_qty?' · FOC rider '+x.rider_foc_qty:'')+'</div>').join("");
   }catch(e){result.textContent="Laporan gagal: "+(e.message||String(e));}
  };
 }
