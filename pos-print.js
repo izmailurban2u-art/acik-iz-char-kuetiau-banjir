@@ -54,3 +54,23 @@ function posShowReceiptActions(sale){
  document.getElementById("posPrintReceipt").onclick=()=>posSendRawbt(posBuildReceipt(sale));
  document.getElementById("posNewSale").onclick=posStartPage;
 }
+
+
+async function posReprintPage(){
+ app.innerHTML='<h2>🧾 Reprint Bill</h2><p id="posReprintStatus">Mengambil rekod jualan...</p><div id="posReprintList"></div><button id="posReprintBack" style="width:100%;padding:12px;margin-top:10px">⬅ Kembali ke POS</button>';
+ document.getElementById("posReprintBack").onclick=posStartPage;
+ const status=document.getElementById("posReprintStatus"),list=document.getElementById("posReprintList");
+ try{
+  const {data,error}=await db.from("pos_sales").select("sale_no,sale_source,table_no,items,total_amount,payment_method,created_at").order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  status.textContent=data?.length?"Pilih bill untuk cetak semula.":"Belum ada rekod jualan.";
+  list.innerHTML=(data||[]).map((sale,i)=>{
+   const type=sale.sale_source==="POS_MAKAN"?"Makan":sale.sale_source==="POS_BUNGKUS"?"Bungkus":"Order Apps";
+   const date=new Date(sale.created_at).toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur"});
+   return '<section class="menu" style="padding:12px;margin:8px 0"><b>#'+posItemReportEsc(String(sale.sale_no))+' · '+type+'</b><br>'+date+'<br>'+posHarga(sale.total_amount)+' · '+posItemReportEsc(sale.payment_method||"")+'<button data-reprint="'+i+'" style="width:100%;padding:12px;margin-top:8px">🖨️ Reprint Bill</button></section>';
+  }).join("");
+  list.querySelectorAll("[data-reprint]").forEach(button=>{
+   button.onclick=()=>posSendRawbt(posBuildReceipt(data[Number(button.dataset.reprint)]));
+  });
+ }catch(error){status.textContent="Gagal mengambil rekod: "+(error.message||String(error));}
+}
