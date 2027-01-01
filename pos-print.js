@@ -15,8 +15,15 @@ function posEscposBase64(text){
  for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
  return btoa(binary);
 }
+window.posNativePrintResult=function(ok,message){
+ alert(message);
+};
 function posSendRawbt(text){
  const payload=posEscposBase64(text);
+ if(window.AcikIzPrinter && typeof window.AcikIzPrinter.printBase64==="function"){
+  window.AcikIzPrinter.printBase64(payload);
+  return;
+ }
  window.location.href="rawbt:base64,"+payload;
 }
 function posPrintTest(){
