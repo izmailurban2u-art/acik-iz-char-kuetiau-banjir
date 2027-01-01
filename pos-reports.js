@@ -25,10 +25,9 @@ async function posLaporanPage(){
   const endDate=new Date(to+"T00:00:00+08:00");endDate.setDate(endDate.getDate()+1);
   try{
    const rows=await posReportData(new Date(from+"T00:00:00+08:00").toISOString(),endDate.toISOString());
-   const items=posItemReportRows(rows);
-   const totalQty=items.filter(x=>!x.name.startsWith("↳ ")).reduce((n,x)=>n+x.qty,0);
-   const totalRM=items.reduce((n,x)=>n+x.total,0);
-   result.innerHTML='<section class="menu" style="padding:14px;margin-top:12px"><h3>📦 Jualan Mengikut Item</h3><p>Jumlah unit menu: <b>'+totalQty+'</b></p><p>Nilai item & add-on: <b>'+posHarga(totalRM)+'</b></p>'+items.map(x=>'<div style="padding:9px 0;border-bottom:1px solid #ddd"><b>'+posItemReportEsc(x.name)+'</b><br><small>'+posItemReportEsc(x.source)+'</small><br>'+x.qty+' unit · '+posHarga(x.total)+'</div>').join("")+'</section>';
+   const items=posItemReportRows(rows).filter(x=>!x.name.startsWith("↳ "));
+   const totalQty=items.reduce((n,x)=>n+x.qty,0);
+   result.innerHTML='<section class="menu" style="padding:14px;margin-top:12px"><h3>📦 Laporan Menu</h3><p>Jumlah kuantiti terjual: <b>'+totalQty+' unit</b></p>'+items.map(x=>'<div style="padding:9px 0;border-bottom:1px solid #ddd"><b>'+posItemReportEsc(x.name)+'</b><br><small>'+posItemReportEsc(x.source)+'</small><br>'+x.qty+' unit</div>').join("")+'</section>';
   }catch(e){result.textContent="Laporan item gagal: "+(e.message||String(e));}
  };
  document.getElementById("posShowReport").onclick=async()=>{
