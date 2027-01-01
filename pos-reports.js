@@ -28,7 +28,7 @@ async function posLaporanPage(){
    const items=posItemReportRows(rows);
    const totalQty=items.filter(x=>!x.name.startsWith("↳ ")).reduce((n,x)=>n+x.qty,0);
    const totalRM=items.reduce((n,x)=>n+x.total,0);
-   result.innerHTML='<section class="menu" style="padding:14px;margin-top:12px"><h3>📦 Jualan Mengikut Item</h3><p>Jumlah unit menu: <b>'+totalQty+'</b></p><p>Nilai item & add-on: <b>'+posHarga(totalRM)+'</b></p>'+items.map(x=>'<div style="padding:9px 0;border-bottom:1px solid #ddd"><b>'+x.name+'</b><br><small>'+x.source+'</small><br>'+x.qty+' unit · '+posHarga(x.total)+'</div>').join("")+'</section>';
+   result.innerHTML='<section class="menu" style="padding:14px;margin-top:12px"><h3>📦 Jualan Mengikut Item</h3><p>Jumlah unit menu: <b>'+totalQty+'</b></p><p>Nilai item & add-on: <b>'+posHarga(totalRM)+'</b></p>'+items.map(x=>'<div style="padding:9px 0;border-bottom:1px solid #ddd"><b>'+posItemReportEsc(x.name)+'</b><br><small>'+posItemReportEsc(x.source)+'</small><br>'+x.qty+' unit · '+posHarga(x.total)+'</div>').join("")+'</section>';
   }catch(e){result.textContent="Laporan item gagal: "+(e.message||String(e));}
  };
  document.getElementById("posShowReport").onclick=async()=>{
@@ -43,6 +43,7 @@ async function posLaporanPage(){
  };
 }
 
+function posItemReportEsc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function posItemReportRows(rows){
  const map=new Map();
  const sourceName=s=>s==="APPS_DELIVERY"?"Apps Delivery":s==="POS_MAKAN"?"Makan":"Bungkus";
@@ -51,7 +52,7 @@ function posItemReportRows(rows){
    const name=(item.name||"Item")+(item.choice?" · "+item.choice:"");
    const key=sale.sale_source+"|"+name;
    const qty=Number(item.qty||item.quantity||1);
-   const line=(Number(item.price||0)+((item.addons||[]).reduce((n,a)=>n+Number(a.price||0),0)))*qty;
+   const line=Number(item.price||0)*qty;
    const old=map.get(key)||{source:sourceName(sale.sale_source),name,qty:0,total:0};
    old.qty+=qty;old.total+=line;map.set(key,old);
    (item.addons||[]).forEach(a=>{
