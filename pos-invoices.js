@@ -121,3 +121,24 @@ async function posLockCurrentInvoice() {
     if (button) { button.disabled = false; button.textContent = "🔒 Lock Invoice"; }
   }
 }
+
+
+async function posSubmitOrderDraft(){
+  if(!posInvoiceId)return;
+  if(!posCart.length){alert("Invoice masih kosong.");return;}
+  const button=document.getElementById("posSubmitOrder");
+  if(button){button.disabled=true;button.textContent="Menyimpan dan mencetak...";}
+  try{
+    await posPersistDraft();
+    if(posDraftSaveError)throw posDraftSaveError;
+    const bill={invoice_no:posInvoiceNo,sale_source:posMode,table_no:posMode==="POS_MAKAN"?posTableNo:null,items:JSON.parse(JSON.stringify(posCart)),total_amount:posNetTotal(),discount_amount:Number(posDiscountAmount||0),created_at:new Date().toISOString()};
+    if(typeof posPrintDraftBill!=="function")throw new Error("Fungsi cetak bil sementara belum tersedia.");
+    const printed=await posPrintDraftBill(bill);
+    if(!printed)throw new Error("Cetakan tidak berjaya. Invoice masih OPEN.");
+    posStartPage();
+    alert("Bil sementara berjaya dicetak. Invoice kekal OPEN; belum lock dan stok belum ditolak.");
+  }catch(error){
+    alert("Submit Order gagal: "+(error.message||String(error)));
+    if(button){button.disabled=false;button.textContent="📄 Submit Order · Cetak Bil Sementara";}
+  }
+}
