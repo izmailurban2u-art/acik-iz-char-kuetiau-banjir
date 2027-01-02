@@ -71,7 +71,7 @@ function posPersistDraft() {
       p_table_no: tableNo, p_items: items, p_total_amount: total
     });
     if (error) throw error;
-    const {error:discountError}=await db.from("pos_invoices").update({discount_amount:posDiscountAmount}).eq("id",invoiceId).eq("status","open");
+    const {error:discountError}=await db.rpc("pos_set_invoice_discount",{p_invoice_id:invoiceId,p_discount_amount:posDiscountAmount});
     if(discountError)throw discountError;
     if (posInvoiceId === invoiceId) {
       posDraftSaveError = null;
