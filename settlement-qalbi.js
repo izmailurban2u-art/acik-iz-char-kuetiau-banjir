@@ -90,6 +90,7 @@ function qalbiSettlementPage(){
   }
   preview();
   await el("qalbiLoad").onclick();
+  if(!data){el("qalbiSales").value=posTotal;preview();}
  }
  el("qalbiDate").addEventListener("change",qalbiLoadSelectedDate);
  el("qalbiBack").onclick=dashboard;
