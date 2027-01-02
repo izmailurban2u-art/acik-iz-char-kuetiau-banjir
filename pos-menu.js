@@ -51,7 +51,7 @@ async function posLoadCostMap(){
   if(recipeError)throw recipeError;
   const ids=[...new Set((recipes||[]).map(x=>x.barang_id).filter(Boolean))];
   if(!ids.length){POS_COST_MAP=Object.create(null);POS_COST_STATUS="ready";return;}
-  const {data:goods,error:goodsError}=await db.from("niaga_barang").select("id,harga_terakhir,faktor_default").in("id",ids);
+  const {data:goods,error:goodsError}=await db.from("niaga_barang").select("id,nama,harga_terakhir,faktor_default").in("id",ids);
   if(goodsError)throw goodsError;
   const byId=new Map((goods||[]).map(x=>[x.id,x]));
   const costs=Object.create(null);
