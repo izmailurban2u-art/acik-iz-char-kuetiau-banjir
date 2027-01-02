@@ -23,7 +23,7 @@ const POS_MENU_DATA = [
  ]},
  {group:"Special Edition Menu",items:[
   {name:"Kiwami Saigo",price:22,key:"menu-kiwami-saigo",choice:["Kiwami Banjir","Kiwami Goreng"],choiceKeys:["choice-kiwami-banjir","choice-kiwami-goreng"],addons:["Extra Kuetiau"]}
- ]}
+ ]},
  {group:"Add Onn",items:[
   {name:"Kerang Extra",price:2.5,key:"menu-kerang-extra"},
   {name:"Kuetiau Extra",price:1,key:"menu-kuetiau-extra"},
