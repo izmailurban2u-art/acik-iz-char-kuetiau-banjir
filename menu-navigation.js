@@ -77,6 +77,7 @@ function bukaHalaman(nama){
   if(nama==="Jualan Online"){pesananMasuk();return;}
   if(nama==="POS Kedai"){posKedaiPage();return;}
   if(nama==="Jualan"){jualanPage();return;}
+  if(nama==="Settlement Qalbi"){qalbiSettlementPage();return;}
   if(nama==="Menu ON/OFF"){menuControlPage();return;}
   if(nama==="Waktu Operasi"){waktuOperasiPage();return;}
   if(nama==="Kod Diskaun"){promoCodePage();return;}
