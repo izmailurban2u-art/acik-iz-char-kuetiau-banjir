@@ -4,13 +4,13 @@ const POS_MENU_DATA = [
   {name:"Char Kosong-Kosong",price:6.5,key:"menu-char-kosong",addons:["Extra Kuetiau","Telur Mata","Telur Dadar"]},
   {name:"Char Budget",price:7.5,key:"menu-char-budget",choice:["Udang","Kerang"],choiceKeys:["choice-budget-udang","choice-budget-kerang"],addons:["Extra Kuetiau","Extra Udang","Extra Kerang","Telur Mata","Telur Dadar"]},
   {name:"Char Banjir",price:9,key:"menu-char-banjir",choice:["Udang Sahaja","Campur","Kerang Sahaja"],addons:["Extra Kuetiau","Extra Udang","Extra Kerang","Telur Mata","Telur Dadar"]},
-  {name:"Char Banjir Kilat",price:10,key:"menu-char-kilat",addons:["Extra Kuetiau","Extra Udang","Extra Kerang"]},
+  {name:"Char Banjir Kilat",price:10,key:"menu-char-kilat",choice:["Udang Sahaja","Campur","Kerang Sahaja"],addons:["Extra Kuetiau","Extra Udang","Extra Kerang"]},
   {name:"Char Budget Cunn",price:13.5,key:"menu-char-cunn",addons:["Udang Spicy"]},
-  {name:"Char Gempa",price:17,key:"menu-char-gempa",addons:["Udang Spicy"]}
+  {name:"Char Gempa",price:17,key:"menu-char-gempa",choice:["Udang Sahaja","Campur","Kerang Sahaja"],addons:["Udang Spicy"]}
  ]},
  {group:"Char Kuetiau Goreng",items:[
-  {name:"Char Kemarau",price:11,key:"menu-kemarau",addons:["Extra Kuetiau","Extra Udang","Extra Kerang"]},
-  {name:"Char Konflik",price:10.5,key:"menu-konflik",addons:["Extra Kuetiau","Extra Udang","Extra Kerang"]},
+  {name:"Char Kemarau",price:11,key:"menu-kemarau",choice:["Udang Sahaja","Campur","Kerang Sahaja"],addons:["Extra Kuetiau","Extra Udang","Extra Kerang"]},
+  {name:"Char Konflik",price:10.5,key:"menu-konflik",choice:["Udang Sahaja","Campur","Kerang Sahaja"],addons:["Extra Kuetiau","Extra Udang","Extra Kerang"]},
   {name:"Char KeBenaran",price:10.5,key:"menu-kebenaran",addons:["Extra Kuetiau"]}
  ]},
  {group:"Menu Santai",items:[
@@ -77,6 +77,7 @@ function posKosNama(item,choice=""){
 }
 function posKosPaparan(item,choice=""){
  if(item.choice?.length&&!choice)return "Pilih varian untuk lihat kos";
+ if(["Char Banjir Kilat","Char Gempa","Char Kemarau","Char Konflik"].includes(item.name)&&choice)return "Kos protein pilihan belum disahkan";
  const costName=posKosNama(item,choice);
  if(item.name==="Char Banjir"){
   const baseRow=POS_COST_MAP["Char Banjir"];
