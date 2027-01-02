@@ -41,7 +41,9 @@ async function posSendRawbt(text){
   try{await writer.write(payload);}finally{writer.releaseLock();}
  }catch(error){
   if(error.name!=="NotFoundError")alert("Cetakan gagal: "+(error.message||String(error)));
+  return false;
  }
+ return true;
 }
 function posPrintTest(){
  const lines=["ACIK IZ","CHAR KUETIAU BANJIR","--------------------------------","UJIAN PRINTER BERJAYA?","MPT-II / BLUETOOTH / 58MM","--------------------------------","DARI KUALI TURUN KE HATI","","","",""];
@@ -101,3 +103,25 @@ async function posReprintPage(){
   });
  }catch(error){status.textContent="Gagal mengambil rekod: "+(error.message||String(error));}
 }
+
+
+function posBuildDraftBill(invoice){
+ const d=new Date(invoice.created_at||Date.now());
+ const date=d.toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur",hour12:false});
+ const type=invoice.sale_source==="POS_MAKAN"?"MAKAN":invoice.sale_source==="POS_BUNGKUS"?"BUNGKUS":"ORDER APPS";
+ const lines=["ACIK IZ","CHAR KUETIAU BANJIR","--------------------------------","BIL SEMENTARA",type+" · INVOICE #"+invoice.invoice_no];
+ if(invoice.table_no)lines.push("MEJA: "+invoice.table_no);
+ lines.push(date,"--------------------------------");
+ (invoice.items||[]).forEach(item=>{
+  lines.push(String(item.name||"ITEM").toUpperCase());
+  if(item.choice)lines.push("  "+String(item.choice));
+  (item.addons||[]).forEach(a=>lines.push("  + "+a.name));
+  const unit=Number(item.price||0)+((item.addons||[]).reduce((s,a)=>s+Number(a.price||0),0));
+  lines.push(posReceiptLine("  "+item.qty+" x RM"+unit.toFixed(2),"RM"+(unit*Number(item.qty||1)).toFixed(2)));
+ });
+ lines.push("--------------------------------");
+ if(Number(invoice.discount_amount||0)>0)lines.push(posReceiptLine("DISKAUN","-RM"+Number(invoice.discount_amount).toFixed(2)));
+ lines.push(posReceiptLine("JUMLAH","RM"+Number(invoice.total_amount||0).toFixed(2)),"STATUS: BELUM BAYAR","STATUS: BELUM LOCK","--------------------------------","BIL SEMENTARA SAHAJA","Terima kasih, Boss!","Dari kuali turun ke hati","","","","");
+ return lines.join("\n");
+}
+async function posPrintDraftBill(invoice){return await posSendRawbt(posBuildDraftBill(invoice));}
