@@ -20,13 +20,13 @@ async function tsAutoSales(date){
  const pos=p.data||[],online=s.data||[];
  const direct=pos.filter(x=>["POS_MAKAN","POS_BUNGKUS"].includes(x.sale_source));
  const apps=pos.filter(x=>x.sale_source==="APPS_DELIVERY");
- const onlineTotal=online.reduce((n,x)=>{const o=Array.isArray(x.orders)?x.orders[0]:x.orders;return n+Number(o?.total_amount||0);},0);
+ const onlineSum=rows=>rows.reduce((n,x)=>{const o=Array.isArray(x.orders)?x.orders[0]:x.orders;return n+Number(o?.total_amount||0);},0);\n const onlineTotal=onlineSum(online);
  const total=rows=>rows.reduce((n,x)=>n+Number(x.total_amount||0),0);
  const method=(rows,name)=>total(rows.filter(x=>String(x.payment_method||"").toLowerCase()===name));
  return {
   direct:{pos:total(direct),cash:method(direct,"tunai"),transfer:direct.filter(x=>["transfer","qr"].includes(String(x.payment_method||"").toLowerCase())).reduce((n,x)=>n+Number(x.total_amount||0),0)},
   apps:{pos:total(apps)},
-  online:{pos:onlineTotal,cash:method(online,"tunai"),transfer:method(online,"transfer")}
+  online:{pos:onlineTotal,cash:onlineSum(online.filter(x=>String(x.payment_method||"").toLowerCase()==="tunai")),transfer:onlineSum(online.filter(x=>String(x.payment_method||"").toLowerCase()==="transfer"))}
  };
 }
 function transactionSettlementPage(){
