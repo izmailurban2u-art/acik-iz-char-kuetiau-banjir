@@ -50,7 +50,9 @@ function posBuildReceipt(sale){
   const unit=Number(item.price||0)+((item.addons||[]).reduce((s,a)=>s+Number(a.price||0),0));
   lines.push(posReceiptLine("  "+item.qty+" x RM"+unit.toFixed(2),"RM"+(unit*Number(item.qty||1)).toFixed(2)));
  });
- lines.push("--------------------------------",posReceiptLine("JUMLAH","RM"+Number(sale.total_amount||0).toFixed(2)),"BAYAR: "+sale.payment_method,"--------------------------------","Terima kasih, Boss!","Dari kuali turun ke hati","","","","");
+ lines.push("--------------------------------");
+ if(Number(sale.discount_amount||0)>0)lines.push(posReceiptLine("DISKAUN","-RM"+Number(sale.discount_amount).toFixed(2)));
+ lines.push(posReceiptLine("JUMLAH","RM"+Number(sale.total_amount||0).toFixed(2)),"BAYAR: "+sale.payment_method,"--------------------------------","Terima kasih, Boss!","Dari kuali turun ke hati","","","","");
  return lines.join("\n");
 }
 function posShowReceiptActions(sale){
@@ -68,14 +70,15 @@ async function posReprintPage(){
  document.getElementById("posReprintBack").onclick=posStartPage;
  const status=document.getElementById("posReprintStatus"),list=document.getElementById("posReprintList");
  try{
-  const {data,error}=await db.from("pos_sales").select("sale_no,sale_source,table_no,items,total_amount,payment_method,created_at").order("created_at",{ascending:false}).limit(100);
+  const {data,error}=await db.from("pos_sales").select("id,sale_no,sale_source,table_no,items,total_amount,discount_amount,payment_method,created_at").order("created_at",{ascending:false}).limit(100);
   if(error)throw error;
   status.textContent=data?.length?"Pilih bill untuk cetak semula.":"Belum ada rekod jualan.";
   list.innerHTML=(data||[]).map((sale,i)=>{
    const type=sale.sale_source==="POS_MAKAN"?"Makan":sale.sale_source==="POS_BUNGKUS"?"Bungkus":"Order Apps";
    const date=new Date(sale.created_at).toLocaleString("ms-MY",{timeZone:"Asia/Kuala_Lumpur"});
-   return '<section class="menu" style="padding:12px;margin:8px 0"><b>#'+posItemReportEsc(String(sale.sale_no))+' · '+type+'</b><br>'+date+'<br>'+posHarga(sale.total_amount)+' · '+posItemReportEsc(sale.payment_method||"")+'<button data-reprint="'+i+'" style="width:100%;padding:12px;margin-top:8px">🖨️ Reprint Bill</button></section>';
+   return '<section class="menu" style="padding:12px;margin:8px 0"><b>#'+posItemReportEsc(String(sale.sale_no))+' · '+type+'</b><br>'+date+'<br>'+posHarga(sale.total_amount)+' · '+posItemReportEsc(sale.payment_method||"")+'<button data-reprint="'+i+'" style="width:100%;padding:12px;margin-top:8px">🖨️ Reprint Bill</button><button data-delete-sale="'+i+'" style="width:100%;padding:10px;margin-top:6px;background:#fee2e2;color:#991b1b">🗑️ Delete Bill (Wastage)</button></section>';
   }).join("");
+  list.querySelectorAll("[data-delete-sale]").forEach(button=>{button.onclick=async()=>{const sale=data[Number(button.dataset.deleteSale)];if(!confirm("Padam jualan #"+sale.sale_no+"? Stok kekal keluar sebagai wastage."))return;button.disabled=true;const {error}=await db.rpc("pos_delete_sale",{p_sale_id:sale.id});if(error){alert("Gagal delete: "+error.message);button.disabled=false;return;}alert("Bill dipadam. Rekod stok kekal sebagai wastage.");await posReprintPage();};});
   list.querySelectorAll("[data-reprint]").forEach(button=>{
    button.onclick=()=>posSendRawbt(posBuildReceipt(data[Number(button.dataset.reprint)]));
   });
