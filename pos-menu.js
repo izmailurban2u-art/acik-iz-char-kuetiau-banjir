@@ -3,7 +3,7 @@ const POS_MENU_DATA = [
  {group:"Char Kuetiau Banjir",items:[
   {name:"Char Kosong-Kosong",price:6.5,key:"menu-char-kosong",addons:["Extra Kuetiau","Telur Mata","Telur Dadar"]},
   {name:"Char Budget",price:7.5,key:"menu-char-budget",choice:["Udang","Kerang"],choiceKeys:["choice-budget-udang","choice-budget-kerang"],addons:["Extra Kuetiau","Extra Udang","Extra Kerang","Telur Mata","Telur Dadar"]},
-  {name:"Char Banjir",price:9,key:"menu-char-banjir",addons:["Extra Kuetiau","Extra Udang","Extra Kerang","Telur Mata","Telur Dadar"]},
+  {name:"Char Banjir",price:9,key:"menu-char-banjir",choice:["Udang Sahaja","Campur","Kerang Sahaja"],addons:["Extra Kuetiau","Extra Udang","Extra Kerang","Telur Mata","Telur Dadar"]},
   {name:"Char Banjir Kilat",price:10,key:"menu-char-kilat",addons:["Extra Kuetiau","Extra Udang","Extra Kerang"]},
   {name:"Char Budget Cunn",price:13.5,key:"menu-char-cunn",addons:["Udang Spicy"]},
   {name:"Char Gempa",price:17,key:"menu-char-gempa",addons:["Udang Spicy"]}
@@ -57,11 +57,13 @@ async function posLoadCostMap(){
   const costs=Object.create(null);
   (recipes||[]).forEach(r=>{
    const b=byId.get(r.barang_id);if(!b)return;
-   const row=costs[r.menu_name]||(costs[r.menu_name]={cost:0,rows:0});
+   const row=costs[r.menu_name]||(costs[r.menu_name]={cost:0,rows:0,costByItem:Object.create(null)});
    row.rows++;
    const price=Number(b.harga_terakhir),factor=Number(b.faktor_default),qty=Number(r.kuantiti);
-   if(Number.isFinite(price)&&Number.isFinite(factor)&&factor>0&&Number.isFinite(qty))row.cost+=(price/factor)*qty;
-   else row.missingRows=(row.missingRows||0)+1;
+   if(Number.isFinite(price)&&Number.isFinite(factor)&&factor>0&&Number.isFinite(qty)){
+    const lineCost=(price/factor)*qty;row.cost+=lineCost;
+    row.costByItem[b.nama]=(row.costByItem[b.nama]||0)+lineCost;
+   }else row.missingRows=(row.missingRows||0)+1;
   });
   POS_COST_MAP=costs;POS_COST_STATUS="ready";
  }catch(error){POS_COST_MAP=Object.create(null);POS_COST_STATUS="error";console.warn("POS cost map:",error);}
@@ -76,6 +78,24 @@ function posKosNama(item,choice=""){
 function posKosPaparan(item,choice=""){
  if(item.choice?.length&&!choice)return "Pilih varian untuk lihat kos";
  const costName=posKosNama(item,choice);
+ if(item.name==="Char Banjir"){
+  const baseRow=POS_COST_MAP["Char Banjir"];
+  if(POS_COST_STATUS==="error"||POS_COST_STATUS==="loading")return "Kos belum dimuat";
+  if(!baseRow||!baseRow.rows)return "Kos belum direkod";
+  if(baseRow.missingRows)return "Kos belum lengkap";
+  const udangCampur=Number(baseRow.costByItem["Udang (kos anggaran per serving)"]||0);
+  const kerangCampur=Number(baseRow.costByItem["Kos Kerang (per serving)"]||0);
+  const kosAsas=baseRow.cost-udangCampur-kerangCampur;
+  let kosProtein=0;
+  if(choice==="Campur")kosProtein=udangCampur+kerangCampur;
+  else{
+   const variant=POS_COST_MAP["Char Banjir|"+choice];
+   if(!variant||!variant.rows)return "Kos belum direkod";
+   if(variant.missingRows)return "Kos belum lengkap";
+   kosProtein=variant.cost;
+  }
+  return "Kos/serving: RM"+(kosAsas+kosProtein).toFixed(2);
+ }
  if(Object.prototype.hasOwnProperty.call(POS_COST_LOCKED,costName))return "Kos/serving: RM"+POS_COST_LOCKED[costName].toFixed(2)+" · locked";
  if(Object.prototype.hasOwnProperty.call(POS_COST_KNOWN,costName))return "Kos/serving: RM"+POS_COST_KNOWN[costName].toFixed(2);
  if(POS_COST_STATUS==="error"||POS_COST_STATUS==="loading")return "Kos belum dimuat";
