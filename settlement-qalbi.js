@@ -7,8 +7,8 @@ function qalbiDateRange(date){
 }
 async function qalbiGetPosSales(date){
  const range=qalbiDateRange(date);
- const {data,error}=await db.from("pos_sales").select("total_amount")
-  .gte("created_at",range.from).lt("created_at",range.to);
+ const {data,error}=await db.from("pos_sales").select("total_amount,sale_source")
+  .gte("created_at",range.from).lt("created_at",range.to).in("sale_source",["POS_MAKAN","POS_BUNGKUS"]);
  if(error)throw error;
  return (data||[]).reduce((sum,row)=>sum+Number(row.total_amount||0),0);
 }
