@@ -5,8 +5,8 @@ const POS_MENU_DATA = [
   {name:"Char Budget",price:7.5,key:"menu-char-budget",choice:["Udang","Kerang"],choiceKeys:["choice-budget-udang","choice-budget-kerang"],addons:["Extra Kuetiau","Extra Udang","Extra Kerang","Telur Mata","Telur Dadar"]},
   {name:"Char Banjir",price:9,key:"menu-char-banjir",addons:["Extra Kuetiau","Extra Udang","Extra Kerang","Telur Mata","Telur Dadar"]},
   {name:"Char Banjir Kilat",price:10,key:"menu-char-kilat",addons:["Extra Kuetiau","Extra Udang","Extra Kerang"]},
-  {name:"Char Budget Cunn",price:13.5,key:"menu-char-cunn"},
-  {name:"Char Gempa",price:17,key:"menu-char-gempa"}
+  {name:"Char Budget Cunn",price:13.5,key:"menu-char-cunn",addons:["Udang Spicy"]},
+  {name:"Char Gempa",price:17,key:"menu-char-gempa",addons:["Udang Spicy"]}
  ]},
  {group:"Char Kuetiau Goreng",items:[
   {name:"Char Kemarau",price:11,key:"menu-kemarau",addons:["Extra Kuetiau","Extra Udang","Extra Kerang"]},
@@ -62,8 +62,8 @@ async function posLoadCostMap(){
 function posKosNama(item,choice=""){
  if(item.name==="Char Budget"&&choice==="Udang")return "Char Budget|Udang";
  if(item.name==="Kiwami Saigo")return choice||"";
- if(item.name==="Manpuku Set"&&choice)return "Manpuku Set|"+(choice==="Ayam Cayenne"?"AYAM":"DAGING");
- if((item.name==="Tora-Tora Single Set"||item.name==="Tora-Tora Double Set")&&choice)return item.name+"|"+choice.toUpperCase();
+ if(item.name==="Manpuku Set"&&choice)return "Manpuku Set"+(typeof posMode!=="undefined"&&posMode==="POS_BUNGKUS"?"|BUNGKUS":"")+"|"+(choice==="Ayam Cayenne"?"AYAM":"DAGING");
+ if((item.name==="Tora-Tora Single Set"||item.name==="Tora-Tora Double Set")&&choice)return item.name+(typeof posMode!=="undefined"&&posMode==="POS_BUNGKUS"?"|BUNGKUS":"")+"|"+choice.toUpperCase();
  return item.name;
 }
 function posKosPaparan(item,choice=""){
@@ -79,7 +79,8 @@ const POS_ADDON_DATA=[
  {name:"Extra Udang",price:6,key:"addon-extra-udang"},
  {name:"Extra Kerang",price:2.5,key:"addon-extra-kerang"},
  {name:"Telur Mata",price:1.8,key:"addon-telur-mata"},
- {name:"Telur Dadar",price:2.2,key:"addon-telur-dadar"}
+ {name:"Telur Dadar",price:2.2,key:"addon-telur-dadar"},
+ {name:"Udang Spicy",price:8.5,key:"menu-udang-spicy"}
 ];
 // Cili Jeruk memang termasuk automatik — tidak disenaraikan sebagai add-on POS.
 function posHarga(n){return "RM"+Number(n||0).toFixed(2);}
