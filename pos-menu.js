@@ -24,7 +24,46 @@ const POS_MENU_DATA = [
  {group:"Special Edition Menu",items:[
   {name:"Kiwami Saigo",price:22,key:"menu-kiwami-saigo",choice:["Kiwami Banjir","Kiwami Goreng"],choiceKeys:["choice-kiwami-banjir","choice-kiwami-goreng"],addons:["Extra Kuetiau"]}
  ]}
+ {group:"Add Onn",items:[
+  {name:"Kerang Extra",price:2.5,key:"menu-kerang-extra"},
+  {name:"Kuetiau Extra",price:1,key:"menu-kuetiau-extra"},
+  {name:"Telur Dadar",price:2.2,key:"menu-telur-dadar"},
+  {name:"Telur Mata",price:1.8,key:"menu-telur-mata"},
+  {name:"Udang Extra",price:6,key:"menu-udang-extra"},
+  {name:"Udang Spicy",price:8.5,key:"menu-udang-spicy"}
+ ]},
 ];
+
+let POS_COST_MAP = Object.create(null);
+let POS_COST_STATUS = "idle";
+
+async function posLoadCostMap(){
+ POS_COST_STATUS="loading";
+ try{
+  const {data:recipes,error:recipeError}=await db.from("niaga_resipi").select("menu_name,barang_id,kuantiti");
+  if(recipeError)throw recipeError;
+  const ids=[...new Set((recipes||[]).map(x=>x.barang_id).filter(Boolean))];
+  if(!ids.length){POS_COST_MAP=Object.create(null);POS_COST_STATUS="ready";return;}
+  const {data:goods,error:goodsError}=await db.from("niaga_barang").select("id,harga_terakhir,faktor_default").in("id",ids);
+  if(goodsError)throw goodsError;
+  const byId=new Map((goods||[]).map(x=>[x.id,x]));
+  const costs=Object.create(null);
+  (recipes||[]).forEach(r=>{
+   const b=byId.get(r.barang_id);if(!b)return;
+   const row=costs[r.menu_name]||(costs[r.menu_name]={cost:0,rows:0});
+   row.rows++;
+   const price=Number(b.harga_terakhir),factor=Number(b.faktor_default),qty=Number(r.kuantiti);
+   if(Number.isFinite(price)&&Number.isFinite(factor)&&factor>0&&Number.isFinite(qty))row.cost+=(price/factor)*qty;
+  });
+  POS_COST_MAP=costs;POS_COST_STATUS="ready";
+ }catch(error){POS_COST_MAP=Object.create(null);POS_COST_STATUS="error";console.warn("POS cost map:",error);}
+}
+function posKosPaparan(item){
+ if(item.choice?.length)return "Kos ikut pilihan";
+ if(POS_COST_STATUS==="error"||POS_COST_STATUS==="loading")return "Kos belum dimuat";
+ const row=POS_COST_MAP[item.name];
+ return !row||!row.rows?"Kos belum direkod":"Kos/serving: RM"+row.cost.toFixed(2);
+}
 const POS_ADDON_DATA=[
  {name:"Extra Kuetiau",price:1,key:"addon-extra-kuetiau"},
  {name:"Extra Udang",price:6,key:"addon-extra-udang"},
