@@ -71,11 +71,11 @@ function transactionSettlementPage(){
     field("online_sale","received","Transfer masuk bank (RM)",o.transfer_received)},
    {key:"direct_sale",title:"🧾 Direct Sale",desc:"Auto daripada POS Makan + Bungkus.",body:
     field("direct_sale","pos","Jumlah jualan (RM)",auto.direct.pos,true)+
-    field("direct_sale","cash","Cash (RM)",auto.direct.cash,true)+
+    field("direct_sale","cash","Cash diterima (RM)",auto.direct.cash)+
     field("direct_sale","expected","Transfer / QR (RM)",auto.direct.transfer,true)}
   ];
   el("tsCards").innerHTML=defs.map(x=>'<section class="menu" style="padding:13px;margin:12px 0"><h3>'+x.title+'</h3><p>'+x.desc+'</p>'+x.body+'<div id="ts_preview_'+x.key+'" style="padding:10px;background:#f5f5f5;border-radius:8px"></div></section>').join("");
-  ["qalbi","delivery_apps","online_sale"].forEach(k=>["reported","cash","rentExpected","rentTaken","deductions","received"].forEach(f=>el("ts_"+k+"_"+f)?.addEventListener("input",preview)));
+  ["qalbi","delivery_apps","online_sale"].forEach(k=>["reported","cash","rentExpected","rentTaken","deductions","received"].forEach(f=>el("ts_"+k+"_"+f)?.addEventListener("input",preview)));\n  el("ts_direct_sale_cash")?.addEventListener("input",preview);
   preview();
  }
  function values(key){
@@ -87,7 +87,7 @@ function transactionSettlementPage(){
    const sales=num(key,"reported"),ded=num(key,"deductions"),cash=key==="online_sale"?(auto.online.cash||0):0;
    return {sales,cash,ded,rent:0,expected:Math.max(0,sales-cash-ded),received:num(key,"received"),rentExpected:0};
   }
-  return {sales:auto.direct.pos||0,cash:auto.direct.cash||0,ded:0,rent:0,expected:auto.direct.transfer||0,received:auto.direct.transfer||0,rentExpected:0};
+  const sales=auto.direct.pos||0,cash=num("direct_sale","cash");\n  const transfer=Math.max(0,sales-cash);\n  return {sales,cash,ded:0,rent:0,expected:transfer,received:transfer,rentExpected:0};
  }
  function preview(){
   ["qalbi","delivery_apps","online_sale","direct_sale"].forEach(k=>{
