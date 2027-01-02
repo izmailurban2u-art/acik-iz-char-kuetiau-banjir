@@ -23,7 +23,7 @@ function dashboard(){
     <div class="menu" data-page="Pesanan Masuk"><h3>📥 Pesanan Masuk</h3><p>Urus pesanan pelanggan dari Order.</p></div>
     <button id="aktifNoti">🔔 Aktifkan Notifikasi</button><button id="ujiSiren">🔊 Uji Bunyi Siren</button><p id="statusNoti"></p>
     <div class="menu" data-page="Jualan Online"><h3>🌐 Jualan Online</h3><p>Pesanan pelanggan daripada Git Order.</p></div>\n    <div class="menu" data-page="POS Kedai"><h3>🧾 POS Kedai</h3><p>Jualan kaunter, bungkus dan Order Apps.</p></div>\n    <div class="menu" data-page="Jualan"><h3>💰 Jualan</h3><p>Rekod bayaran pesanan online.</p></div>
-    <div class="menu" data-page="Settlement Qalbi"><h3>🏦 Settlement Qalbi</h3><p>Semak jualan POS, potongan sewa dan transfer.</p></div>
+    <div class="menu" data-page="Settlement Qalbi"><h3>💳 Settlement & Transaksi</h3><p>Qalbi, Grab/Shopee/Panda, Online Sale dan Direct Sale.</p></div>
     <div class="menu" data-page="Menu ON/OFF"><h3>🍜 Menu ON/OFF</h3><p>Kawal menu, add-on dan pilihan pelanggan.</p></div>
     <div class="menu" data-page="Waktu Operasi"><h3>🕒 Waktu Operasi & Special Close</h3><p>Tetapkan jadual automatik dan tutup kedai secara manual.</p></div>
     <div class="menu" data-page="Kod Diskaun"><h3>🎟️ Kod Diskaun</h3><p>Cipta promosi, tetapkan syarat dan semak penggunaan.</p></div>
