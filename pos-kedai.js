@@ -2,7 +2,7 @@
 let posMode="POS_MAKAN",posCategory=0,posTableNo="";
 async function posKedaiPage(){posCart=[];posDiscountAmount=0;posCategory=0;posTableNo="";posLastReceipt=null;posInvoiceId=null;posInvoiceNo=null;posStartPage();}
 function posStartPage(){
- app.innerHTML='<h2>🧾 POS Kedai Acik Iz</h2><p>Pilih jenis jualan.</p><div class="menu" id="posMakan" style="padding:16px"><h3>🍽️ Makan</h3><p>Pilih nombor meja. Invoice boleh ditambah sehingga dikunci.</p></div><div class="menu" id="posBungkus" style="padding:16px"><h3>🥡 Bungkus</h3><p>Buka invoice, key-in menu dan lock bila selesai.</p></div><div class="menu" id="posApps" style="padding:16px"><h3>🛵 Order Apps</h3><p>Masukkan menu delivery. FOC rider automatik.</p></div><section class="menu" style="padding:14px;margin-top:12px"><h3>📂 Invoice Terbuka</h3><div id="posOpenInvoices">Memuatkan...</div></section><button id="posReprint" style="width:100%;padding:12px;margin-top:8px">🧾 Reprint Bill</button><button id="posStockOpen" style="width:100%;padding:12px;margin-top:8px">📦 Stok & Low Stock</button><button id="posPrinterSetup" style="width:100%;margin:8px 0">🖨️ Setup / Uji Printer Thermal</button><button id="posBack">⬅ Kembali</button>';
+ app.innerHTML='<style id="posDisplayStyle">.pos-choice{display:block;width:100%;padding:24px 16px;margin:12px 0;border:2px solid #222;border-radius:14px;background:#fff;color:#171717;text-align:left}.pos-choice h3{font-size:24px;margin:0 0 7px}.pos-choice p{margin:0;color:#333;font-size:16px}.pos-table-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.pos-table{min-height:88px;border:2px solid #222;border-radius:12px;background:#fff;color:#111;padding:10px;font-weight:800;font-size:23px}.pos-table small{display:block;font-size:12px;margin-top:5px}.pos-table.busy{background:#b42318;color:#fff;border-color:#7f1d1d}.pos-table.free{background:#fff;color:#111;border-color:#333}.pos-legend{display:flex;gap:12px;flex-wrap:wrap;font-weight:700}.pos-legend span{padding:7px 10px;border:1px solid #333;border-radius:8px;background:#fff;color:#111}@media(min-width:700px){.pos-table-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.pos-choice{padding:28px}}</style><h2>🧾 POS Kedai Acik Iz</h2><p>Pilih jenis pesanan.</p><button class="pos-choice" id="posMakan"><h3>🍽️ DINE IN</h3><p>Pilih meja 1–23 · tekan nombor meja</p></button><button class="pos-choice" id="posBungkus"><h3>🥡 TAKE AWAY</h3><p>Terus buka pesanan bungkus</p></button><button class="pos-choice" id="posApps"><h3>🛵 ORDER APPS</h3><p>Masukkan menu delivery</p></button><section class="menu" style="padding:14px;margin-top:12px"><h3>📂 Invoice Terbuka</h3><div id="posOpenInvoices">Memuatkan...</div></section><button id="posReprint" style="width:100%;padding:12px;margin-top:8px">🧾 Reprint Bill</button><button id="posStockOpen" style="width:100%;padding:12px;margin-top:8px">📦 Stok & Low Stock</button><button id="posPrinterSetup" style="width:100%;margin:8px 0">🖨️ Setup / Uji Printer Thermal</button><button id="posBack">⬅ Kembali</button>';
  document.getElementById("posMakan").onclick=posTablePage;
  document.getElementById("posBungkus").onclick=()=>posCreateAndBegin("POS_BUNGKUS");
  document.getElementById("posApps").onclick=()=>posBegin("APPS_DELIVERY");
@@ -12,10 +12,24 @@ function posStartPage(){
  document.getElementById("posBack").onclick=dashboard;
  posLoadOpenInvoices();
 }
-function posTablePage(){
- app.innerHTML='<h2>🍽️ Makan</h2><label>Nombor meja</label><input id="posTableNo" type="number" min="1" step="1" inputmode="numeric" placeholder="Nombor meja" style="width:100%;padding:14px;margin:10px 0"><button id="posNext" style="width:100%;padding:13px">Teruskan</button><button id="posBack">⬅ Kembali</button>';
- document.getElementById("posNext").onclick=()=>{const n=Number(document.getElementById("posTableNo").value);if(!Number.isInteger(n)||n<1){alert("Masukkan nombor meja yang sah.");return;}posTableNo=String(n);posCreateAndBegin("POS_MAKAN",posTableNo);};
+async function posTablePage(){
+ app.innerHTML='<h2>🍽️ DINE IN</h2><p>Pilih nombor meja. Tak perlu taip.</p><div class="pos-legend"><span>□ AVAILABLE</span><span style="background:#b42318;color:white">■ DIGUNAKAN</span></div><div id="posTableGrid" class="pos-table-grid">Memuatkan meja...</div><button id="posBack" style="width:100%;padding:13px">⬅ Kembali</button>';
  document.getElementById("posBack").onclick=posStartPage;
+ const grid=document.getElementById("posTableGrid");
+ const {data,error}=await db.from("pos_invoices").select("id,invoice_no,table_no,items,total_amount,discount_amount,updated_at").eq("status","open").eq("sale_source","POS_MAKAN");
+ if(error){grid.textContent="Gagal semak status meja: "+error.message;return;}
+ const openByTable={};
+ (data||[]).forEach(invoice=>{const n=String(invoice.table_no||"");if(n&&!openByTable[n])openByTable[n]=invoice;});
+ grid.innerHTML=Array.from({length:23},(_,i)=>{
+  const n=String(i+1),busy=!!openByTable[n];
+  return '<button class="pos-table '+(busy?'busy':'free')+'" data-pos-table="'+n+'" '+(busy?'aria-label="Meja '+n+', digunakan"':'aria-label="Meja '+n+', available"')+'>MEJA '+n+'<small>'+(busy?'■ DIGUNAKAN':'□ AVAILABLE')+'</small></button>';
+ }).join("");
+ grid.querySelectorAll("[data-pos-table]").forEach(button=>button.onclick=()=>{
+  const n=button.dataset.posTable,invoice=openByTable[n];
+  posTableNo=n;
+  if(invoice)posBegin("POS_MAKAN",invoice);
+  else posCreateAndBegin("POS_MAKAN",n);
+ });
 }
 async function posBegin(mode,invoice=null){
  posMode=mode;posCategory=0;posActiveItem=null;
