@@ -20,7 +20,8 @@ async function tsAutoSales(date){
  const pos=p.data||[],online=s.data||[];
  const direct=pos.filter(x=>["POS_MAKAN","POS_BUNGKUS"].includes(x.sale_source));
  const apps=pos.filter(x=>x.sale_source==="APPS_DELIVERY");
- const onlineSum=rows=>rows.reduce((n,x)=>{const o=Array.isArray(x.orders)?x.orders[0]:x.orders;return n+Number(o?.total_amount||0);},0);\n const onlineTotal=onlineSum(online);
+ const onlineSum=rows=>rows.reduce((n,x)=>{const o=Array.isArray(x.orders)?x.orders[0]:x.orders;return n+Number(o?.total_amount||0);},0);
+ const onlineTotal=onlineSum(online);
  const total=rows=>rows.reduce((n,x)=>n+Number(x.total_amount||0),0);
  const method=(rows,name)=>total(rows.filter(x=>String(x.payment_method||"").toLowerCase()===name));
  return {
@@ -64,6 +65,7 @@ function transactionSettlementPage(){
     field("delivery_apps","received","Transfer masuk bank (RM)",a.transfer_received)},
    {key:"online_sale",title:"🌐 Online Sale",desc:"Jumlah online ditarik daripada rekod Jualan.",body:
     field("online_sale","pos","Jualan direkod (RM)",auto.online.pos,true)+
+    field("online_sale","cash","Cash dalam rekod lama (RM)",auto.online.cash,true)+
     field("online_sale","reported","Jualan dalam penyata (RM)",o.reported_sales_amount??auto.online.pos)+
     field("online_sale","deductions","Potongan lain (RM)",o.deductions_amount)+
     field("online_sale","received","Transfer masuk bank (RM)",o.transfer_received)},
@@ -82,8 +84,8 @@ function transactionSettlementPage(){
    return {sales,cash,ded,rent,expected:Math.max(0,sales-cash-rent-ded),received:num(key,"received"),rentExpected:num(key,"rentExpected")};
   }
   if(key==="delivery_apps"||key==="online_sale"){
-   const sales=num(key,"reported"),ded=num(key,"deductions");
-   return {sales,cash:0,ded,rent:0,expected:Math.max(0,sales-ded),received:num(key,"received"),rentExpected:0};
+   const sales=num(key,"reported"),ded=num(key,"deductions"),cash=key==="online_sale"?(auto.online.cash||0):0;
+   return {sales,cash,ded,rent:0,expected:Math.max(0,sales-cash-ded),received:num(key,"received"),rentExpected:0};
   }
   return {sales:auto.direct.pos||0,cash:auto.direct.cash||0,ded:0,rent:0,expected:auto.direct.transfer||0,received:auto.direct.transfer||0,rentExpected:0};
  }
