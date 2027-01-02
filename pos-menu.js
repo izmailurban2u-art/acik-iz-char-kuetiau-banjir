@@ -36,6 +36,13 @@ const POS_MENU_DATA = [
 
 let POS_COST_MAP = Object.create(null);
 let POS_COST_STATUS = "idle";
+const POS_COST_LOCKED = {
+ "Kuetiau Extra":0.46,
+ "Telur Mata":0.60,
+ "Telur Dadar":0.70,
+ "Udang Extra":5.00,
+ "Udang Spicy":6.00
+};
 
 async function posLoadCostMap(){
  POS_COST_STATUS="loading";
@@ -68,8 +75,10 @@ function posKosNama(item,choice=""){
 }
 function posKosPaparan(item,choice=""){
  if(item.choice?.length&&!choice)return "Pilih varian untuk lihat kos";
+ const costName=posKosNama(item,choice);
+ if(Object.prototype.hasOwnProperty.call(POS_COST_LOCKED,costName))return "Kos/serving: RM"+POS_COST_LOCKED[costName].toFixed(2)+" · locked";
  if(POS_COST_STATUS==="error"||POS_COST_STATUS==="loading")return "Kos belum dimuat";
- const row=POS_COST_MAP[posKosNama(item,choice)];
+ const row=POS_COST_MAP[costName];
  if(!row||!row.rows)return "Kos belum direkod";
  if(row.missingRows)return "Kos belum lengkap";
  return "Kos/serving: RM"+row.cost.toFixed(2);
