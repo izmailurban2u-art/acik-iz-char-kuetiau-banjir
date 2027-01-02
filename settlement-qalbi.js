@@ -71,7 +71,28 @@ function qalbiSettlementPage(){
    return '<section class="menu" style="padding:12px;margin:8px 0"><b>'+x.settlement_date+'</b><p>POS: '+qalbiMoney(x.pos_sales_amount)+' · Penyata Qalbi: '+qalbiMoney(x.qalbi_sales_amount)+'</p><p>Sewa: '+qalbiMoney(x.rent_deducted)+' / sepatutnya '+qalbiMoney(x.rent_expected)+' · Potongan lain: '+qalbiMoney(x.other_deductions)+'</p><p>Transfer: '+qalbiMoney(x.transfer_amount)+' · Beza: <b>'+qalbiMoney(diff)+'</b></p>'+(x.notes?'<small>'+String(x.notes).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+'</small>':'')+'</section>';
   }).join("");
  }
+ async function qalbiLoadSelectedDate(){
+  const date=el("qalbiDate").value;
+  if(!date)return;
+  const {data,error}=await db.from("qalbi_settlements").select("*").eq("settlement_date",date).maybeSingle();
+  if(error){el("qalbiStatus").textContent="Gagal membaca settlement tarikh ini: "+error.message;return;}
+  if(data){
+   el("qalbiSales").value=data.qalbi_sales_amount;
+   el("qalbiRentExpected").value=data.rent_expected;
+   el("qalbiRentTaken").value=data.rent_deducted;
+   el("qalbiOther").value=data.other_deductions;
+   el("qalbiTransfer").value=data.transfer_amount;
+   el("qalbiNotes").value=data.notes||"";
+  }else{
+   el("qalbiSales").value=0;el("qalbiRentExpected").value=20;
+   el("qalbiRentTaken").value=0;el("qalbiOther").value=0;
+   el("qalbiTransfer").value=0;el("qalbiNotes").value="";
+  }
+  preview();
+  await el("qalbiLoad").onclick();
+ }
+ el("qalbiDate").addEventListener("change",qalbiLoadSelectedDate);
  el("qalbiBack").onclick=dashboard;
- el("qalbiLoad").click();
  qalbiLoadHistory();
+ qalbiLoadSelectedDate();
 }
