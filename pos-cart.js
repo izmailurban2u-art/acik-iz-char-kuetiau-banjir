@@ -1,5 +1,12 @@
 // POS CART — pilihan item, add-on, kuantiti dan jumlah
 let posCart=[];
+let posDiscountAmount=0;
+function posNetTotal(){return Math.max(0,Number((posCartTotal()-posDiscountAmount).toFixed(2)));}
+function posSetDiscount(value,type){
+ const n=Math.max(0,Number(value)||0),base=posCartTotal();
+ posDiscountAmount=Math.min(base,Number((type==="percent"?base*Math.min(n,100)/100:n).toFixed(2)));
+ posRender();
+}
 let posControls={};
 let posActiveItem=null;
 function posItemTotal(item){return (item.price+item.addons.reduce((s,a)=>s+a.price,0))*item.qty;}
