@@ -1,30 +1,47 @@
-// POS PRINT — ESC/POS 58mm melalui RawBT Android
-const POS_RAWBT_PLAY_URL="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter";
+// POS PRINT — ESC/POS 58mm melalui Bluetooth Classic (Web Serial, Chrome Android 138+)
+let posSerialPort=null;
 function posPrinterPage(){
- app.innerHTML='<h2>🖨️ Setup Printer Thermal</h2><section class="menu"><b>Printer sasaran: MPT-II · 58mm · Bluetooth</b><ol><li>Pasangkan MPT-II dengan telefon melalui tetapan Bluetooth Android.</li><li>Buka RawBT dan pilih Connection: Bluetooth.</li><li>Pilih nama printer MPT-II / MPT-ll.</li><li>Pilih driver ESC/POS General dan saiz kertas 58mm.</li><li>Simpan tetapan, kemudian tekan Uji Cetak di bawah.</li></ol><p>RawBT diperlukan sebagai jambatan cetakan Android.</p><a href="'+POS_RAWBT_PLAY_URL+'" target="_blank" rel="noopener">Pasang / buka RawBT di Google Play</a></section><button id="posTestPrint" style="width:100%;padding:14px">🧾 Uji Cetak</button><button id="posPrinterBack" style="width:100%;margin-top:8px">Kembali ke POS</button>';
+ app.innerHTML='<h2>🖨️ Setup Printer Thermal</h2><section class="menu"><b>Printer: MPT-II · 58mm · Bluetooth</b><ol><li>Pastikan MPT-II sudah dipasangkan dalam tetapan Bluetooth Android.</li><li>Buka POS menggunakan Google Chrome terkini (Chrome 138 atau lebih baharu).</li><li>Tekan Sambung Printer dan pilih MPT-II dalam senarai.</li><li>Selepas bersambung, tekan Uji Cetak.</li></ol><p id="posPrinterStatus">Belum disambungkan. Printer tidak perlu di-reset atau diubah setting.</p></section><button id="posConnectPrinter" style="width:100%;padding:14px">🔗 Sambung Printer Bluetooth</button><button id="posTestPrint" style="width:100%;padding:14px;margin-top:8px">🧾 Uji Cetak Direct</button><button id="posPrinterBack" style="width:100%;margin-top:8px">Kembali ke POS</button>';
+ document.getElementById("posConnectPrinter").onclick=posConnectPrinter;
  document.getElementById("posTestPrint").onclick=posPrintTest;
  document.getElementById("posPrinterBack").onclick=posStartPage;
 }
-function posEscposBase64(text){
- const encoder=new TextEncoder();
- const body=encoder.encode(text);
- const bytes=new Uint8Array(2+body.length+5);
- bytes[0]=0x1b;bytes[1]=0x40;bytes.set(body,2);
- bytes.set([0x0a,0x0a,0x1b,0x64,0x03],2+body.length);
- let binary="";
- for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
- return btoa(binary);
+async function posOpenSerialPort(requestIfNeeded=true){
+ if(!("serial" in navigator))throw new Error("Direct Bluetooth tidak disokong oleh browser ini. Gunakan Google Chrome 138 atau lebih baharu.");
+ if(posSerialPort && posSerialPort.writable)return posSerialPort;
+ const granted=await navigator.serial.getPorts();
+ if(granted.length===1)posSerialPort=granted[0];
+ else if(requestIfNeeded)posSerialPort=await navigator.serial.requestPort();
+ else throw new Error("Printer belum dipilih. Tekan Sambung Printer dahulu.");
+ if(!posSerialPort.writable)await posSerialPort.open({baudRate:9600});
+ return posSerialPort;
 }
-window.posNativePrintResult=function(ok,message){
- alert(message);
-};
-function posSendRawbt(text){
- const payload=posEscposBase64(text);
- if(window.AcikIzPrinter && typeof window.AcikIzPrinter.printBase64==="function"){
-  window.AcikIzPrinter.printBase64(payload);
-  return;
+async function posConnectPrinter(){
+ const status=document.getElementById("posPrinterStatus");
+ try{
+  if(!("serial" in navigator))throw new Error("Browser belum menyokong direct Bluetooth. Sila guna Google Chrome 138 atau lebih baharu.");
+  posSerialPort=await navigator.serial.requestPort();
+  if(!posSerialPort.writable)await posSerialPort.open({baudRate:9600});
+  if(status)status.textContent="Printer sudah disambungkan. Boleh tekan Uji Cetak.";
+  alert("Printer berjaya disambungkan. Tekan Uji Cetak.");
+ }catch(error){
+  if(status)status.textContent=error.message||String(error);
+  if(error.name!=="NotFoundError")alert("Tak dapat sambung printer: "+(error.message||String(error)));
  }
- window.location.href="rawbt:base64,"+payload;
+}
+async function posSendRawbt(text){
+ try{
+  const port=await posOpenSerialPort(true);
+  const body=new TextEncoder().encode(text);
+  const payload=new Uint8Array(body.length+7);
+  payload.set([0x1b,0x40],0);
+  payload.set(body,2);
+  payload.set([0x0a,0x0a,0x1b,0x64,0x03],body.length+2);
+  const writer=port.writable.getWriter();
+  try{await writer.write(payload);}finally{writer.releaseLock();}
+ }catch(error){
+  if(error.name!=="NotFoundError")alert("Cetakan gagal: "+(error.message||String(error)));
+ }
 }
 function posPrintTest(){
  const lines=["ACIK IZ","CHAR KUETIAU BANJIR","--------------------------------","UJIAN PRINTER BERJAYA?","MPT-II / BLUETOOTH / 58MM","--------------------------------","DARI KUALI TURUN KE HATI","","","",""];
