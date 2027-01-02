@@ -54,15 +54,25 @@ async function posLoadCostMap(){
    row.rows++;
    const price=Number(b.harga_terakhir),factor=Number(b.faktor_default),qty=Number(r.kuantiti);
    if(Number.isFinite(price)&&Number.isFinite(factor)&&factor>0&&Number.isFinite(qty))row.cost+=(price/factor)*qty;
+   else row.missingRows=(row.missingRows||0)+1;
   });
   POS_COST_MAP=costs;POS_COST_STATUS="ready";
  }catch(error){POS_COST_MAP=Object.create(null);POS_COST_STATUS="error";console.warn("POS cost map:",error);}
 }
-function posKosPaparan(item){
- if(item.choice?.length)return "Kos ikut pilihan";
+function posKosNama(item,choice=""){
+ if(item.name==="Char Budget"&&choice==="Udang")return "Char Budget|Udang";
+ if(item.name==="Kiwami Saigo")return choice||"";
+ if(item.name==="Manpuku Set"&&choice)return "Manpuku Set|"+(choice==="Ayam Cayenne"?"AYAM":"DAGING");
+ if((item.name==="Tora-Tora Single Set"||item.name==="Tora-Tora Double Set")&&choice)return item.name+"|"+choice.toUpperCase();
+ return item.name;
+}
+function posKosPaparan(item,choice=""){
+ if(item.choice?.length&&!choice)return "Pilih varian untuk lihat kos";
  if(POS_COST_STATUS==="error"||POS_COST_STATUS==="loading")return "Kos belum dimuat";
- const row=POS_COST_MAP[item.name];
- return !row||!row.rows?"Kos belum direkod":"Kos/serving: RM"+row.cost.toFixed(2);
+ const row=POS_COST_MAP[posKosNama(item,choice)];
+ if(!row||!row.rows)return "Kos belum direkod";
+ if(row.missingRows)return "Kos belum lengkap";
+ return "Kos/serving: RM"+row.cost.toFixed(2);
 }
 const POS_ADDON_DATA=[
  {name:"Extra Kuetiau",price:1,key:"addon-extra-kuetiau"},
